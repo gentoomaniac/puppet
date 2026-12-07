@@ -31,6 +31,31 @@ resources:
       owner: 1000
       group: 1000
       require: Btrfs::Subvolume[/srv/grafana]
+    # provisioned datasources, read by grafana at startup (read-only in its UI)
+    "/srv/grafana-provisioning":
+      ensure: directory
+    "/srv/grafana-provisioning/datasources":
+      ensure: directory
+    "/srv/grafana-provisioning/datasources/electricity.yaml":
+      ensure: present
+      owner: root
+      group: 1000
+      mode: "0440"
+      content: |
+        apiVersion: 1
+        datasources:
+          - name: electricity
+            uid: electricity
+            type: grafana-postgresql-datasource
+            url: postgres:5432
+            user: electricity
+            jsonData:
+              database: electricity
+              sslmode: disable
+              postgresVersion: 1800
+            secureJsonData:
+              password: "%{lookup('secret_db_electricity')}"
+      notify: Docker::Run[grafana]
     "/srv/tempo/data":
       ensure: directory
       owner: 10001
@@ -856,10 +881,13 @@ docker::run_instance::instance:
     pull_on_start: true
     volumes:
       - /srv/grafana:/var/lib/grafana
+      - /srv/grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     require:
       - Class[docker]
       - Docker_network[web]
       - File[/srv/grafana]
+      - File[/srv/grafana-provisioning/datasources/electricity.yaml]
+      - Docker::Run[postgres]
 
   renderer:
     service_provider: systemd
