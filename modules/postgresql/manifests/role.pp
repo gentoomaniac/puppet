@@ -55,6 +55,11 @@ define postgresql::role (
     undef   => { set => '', option => '' },
     default => { set => "\\set pw `printf '%s' \"\$ROLE_PASSWORD\"`\n", option => " PASSWORD :'pw'" },
   }
+  # an empty ROLE_PASSWORD= makes puppet warn on every run
+  $password_env = $password ? {
+    undef   => [],
+    default => ["ROLE_PASSWORD=${plain_password}"],
+  }
   $grants = $groups.map |$group| { "GRANT ${group} TO ${title};\n" }.join
 
   $sql = @("SQL"/L)
@@ -68,7 +73,7 @@ define postgresql::role (
   exec { "postgresql role ${title}":
     command     => "${psql} ${stdlib::shell_escape($sql)} && echo ${hash} > ${hash_file}",
     unless      => "${psql} ${stdlib::shell_escape($exists)} | grep -qx 1 && grep -qx ${hash} ${hash_file}",
-    environment => ["ROLE_PASSWORD=${plain_password}"],
+    environment => $password_env,
     provider    => shell,
     path        => ['/usr/local/sbin', '/usr/bin'],
     tries       => 3,
