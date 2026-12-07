@@ -6,6 +6,46 @@ classes:
   - traefik
 
 resources:
+  # spot-price-fetcher: day-ahead spot prices into the electricity database
+  package:
+    spot-price-fetcher:
+      ensure: installed
+  group:
+    spot-price-fetcher:
+      ensure: present
+      system: true
+  user:
+    spot-price-fetcher:
+      ensure: present
+      system: true
+      gid: spot-price-fetcher
+      home: /
+      shell: /usr/bin/nologin
+      require: Group[spot-price-fetcher]
+  timer:
+    # tomorrow's prices come out around 13:00 CET: the 11:00 run backfills recent days,
+    # the 16:00 run gets tomorrow; Persistent catches up on runs missed while down
+    spot-price-fetcher:
+      description: Load spot prices into the electricity database
+      command: >-
+        /usr/bin/spot-price-fetcher -vv
+        --db-dsn postgresql://spot_price_fetcher@127.0.0.1:5432/electricity?sslmode=disable
+        --db-password-file /etc/spot-price-fetcher/db-password
+        --pushgateway-url https://pushgateway.srv.gentoomaniac.net
+      on_calendar:
+        - "*-*-* 11:00:00 Europe/Stockholm"
+        - "*-*-* 16:00:00 Europe/Stockholm"
+      randomized_delay_sec: 10m
+      user: spot-price-fetcher
+      group: spot-price-fetcher
+      after:
+        - network-online.target
+      wants:
+        - network-online.target
+      require:
+        - Package[spot-price-fetcher]
+        - File[/etc/spot-price-fetcher/db-password]
+        - Postgresql::Grant[spot_price_fetcher on spot_price]
   btrfs::subvolume:
     "/srv/grafana":
       ensure: present
@@ -25,6 +65,17 @@ resources:
     "/srv/tempo":
       ensure: present
   file:
+    "/etc/spot-price-fetcher":
+      ensure: directory
+      owner: root
+      group: spot-price-fetcher
+      mode: "0750"
+    "/etc/spot-price-fetcher/db-password":
+      ensure: file
+      owner: root
+      group: spot-price-fetcher
+      mode: "0440"
+      content: "%{lookup('secret_db_spot_price_fetcher')}"
     # grafana runs as 1000:1000 and writes straight into /srv/grafana
     "/srv/grafana":
       ensure: directory
@@ -759,6 +810,17 @@ postgresql::roles:
 postgresql::databases:
   electricity:
     owner: electricity
+# spot_price is created by the electricity repo's migrations
+postgresql::grants:
+  spot_price_fetcher on spot_price:
+    role: spot_price_fetcher
+    database: electricity
+    tables:
+      - spot_price
+    privileges:
+      - SELECT
+      - INSERT
+      - UPDATE
 
 docker::networks::networks:
   web:
