@@ -41,20 +41,46 @@ resources:
       owner: root
       group: 1000
       mode: "0440"
+      # the uids the electricity repo's dashboards use (its docs/handover.md, section 3)
       content: |
         apiVersion: 1
-        datasources:
+        # the first version connected as the owner; Grafana keeps removed provisioned
+        # datasources unless they're listed here
+        deleteDatasources:
           - name: electricity
-            uid: electricity
+            orgId: 1
+        datasources:
+          # dashboards, read-only
+          - name: Electricity
+            uid: electricity-pg
             type: grafana-postgresql-datasource
             url: postgres:5432
-            user: electricity
+            user: grafana_ro
+            jsonData:
+              database: electricity
+              sslmode: disable
+              postgresVersion: 1800
+              timeInterval: 1h
+            secureJsonData:
+              password: "%{lookup('secret_db_grafana_ro')}"
+          # the dashboard's tariff and invoice forms write through this one
+          - name: Electricity tariffs
+            uid: electricity-tariff
+            type: grafana-postgresql-datasource
+            url: postgres:5432
+            user: grafana_tariff
             jsonData:
               database: electricity
               sslmode: disable
               postgresVersion: 1800
             secureJsonData:
-              password: "%{lookup('secret_db_electricity')}"
+              password: "%{lookup('secret_db_grafana_tariff')}"
+          - name: home-prometheus
+            uid: home-prometheus
+            type: prometheus
+            url: http://prometheus:9090
+            jsonData:
+              timeInterval: 30s
       notify: Docker::Run[grafana]
     "/srv/tempo/data":
       ensure: directory
