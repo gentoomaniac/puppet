@@ -5,9 +5,9 @@
 # the image at initdb; puppet talks to the server as the superuser over the
 # container's local socket (trusted by the image), see postgresql-psql.sh.
 #
-# Roles and databases come from the `$roles` and `$databases` hashes (see
-# postgresql::role and postgresql::database). Nothing is ever dropped: removing an
-# entry only stops puppet from managing it.
+# Roles, databases and table privileges come from the `$roles`, `$databases` and
+# `$grants` hashes (see postgresql::role, postgresql::database and postgresql::grant).
+# Nothing is ever dropped or revoked: removing an entry only stops puppet from managing it.
 #
 # @example hiera
 #   classes:
@@ -30,6 +30,7 @@
 # @param state_dir Root-only folder for the superuser password and role password hashes.
 # @param roles postgresql::role resources, by name.
 # @param databases postgresql::database resources, by name.
+# @param grants postgresql::grant resources, by name.
 class postgresql (
   String[1] $image = 'postgres:18',
   String[1] $container = 'postgres',
@@ -39,6 +40,7 @@ class postgresql (
   Stdlib::Absolutepath $state_dir = '/var/lib/puppet-postgresql',
   Hash[String[1], Hash] $roles = {},
   Hash[String[1], Hash] $databases = {},
+  Hash[String[1], Hash] $grants = {},
 ) {
   $password_file = "${state_dir}/superuser_password"
 
@@ -90,4 +92,5 @@ class postgresql (
 
   create_resources('postgresql::role', $roles)
   create_resources('postgresql::database', $databases)
+  create_resources('postgresql::grant', $grants)
 }
