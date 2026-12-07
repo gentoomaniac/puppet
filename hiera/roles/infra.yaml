@@ -12,6 +12,7 @@ classes:
 arch_pkg_host::build_repos:
   - https://github.com/gentoomaniac/run-puppet
   - https://github.com/gentoomaniac/powerline-go
+  - https://github.com/gentoomaniac/spot-price-fetcher
 
 certbot::domains:
   - "*.srv.gentoomaniac.net"
