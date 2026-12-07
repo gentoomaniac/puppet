@@ -723,9 +723,24 @@ docker::docker_users:
 # port 5432 of this host from the LAN (e.g. spot-price-fetcher)
 postgresql::ports:
   - 5432:5432/tcp
+# roles from the electricity repo's docs/handover.md, section 1
 postgresql::roles:
   electricity:
     password: "%{lookup('secret_db_electricity')}"
+  # may edit tariffs and invoices; migration 007 grants it
+  tariff_editor:
+    login: false
+  # dashboards (datasource electricity-pg)
+  grafana_ro:
+    password: "%{lookup('secret_db_grafana_ro')}"
+  # dashboard forms (datasource electricity-tariff)
+  grafana_tariff:
+    password: "%{lookup('secret_db_grafana_tariff')}"
+    member_of:
+      - tariff_editor
+  # the spot-price-fetcher timer; needs SELECT, INSERT, UPDATE on spot_price
+  spot_price_fetcher:
+    password: "%{lookup('secret_db_spot_price_fetcher')}"
 postgresql::databases:
   electricity:
     owner: electricity
