@@ -2,6 +2,7 @@
 classes:
   - docker::networks
   - docker::run_instance
+  - postgresql
   - traefik
 
 resources:
@@ -12,6 +13,9 @@ resources:
       ensure: present
     "/srv/otelcol":
       ensure: present
+    "/srv/postgres":
+      ensure: present
+      before: Class[postgresql]
     "/srv/prometheus":
       ensure: present
     "/srv/pushgateway":
@@ -689,6 +693,17 @@ resources:
 
 docker::docker_users:
   - marco
+
+# reached as postgres:5432 from containers on the web network (e.g. grafana) and on
+# port 5432 of this host from the LAN (e.g. spot-price-fetcher)
+postgresql::ports:
+  - 5432:5432/tcp
+postgresql::roles:
+  electricity:
+    password: "%{lookup('secret_db_electricity')}"
+postgresql::databases:
+  electricity:
+    owner: electricity
 
 docker::networks::networks:
   web:
