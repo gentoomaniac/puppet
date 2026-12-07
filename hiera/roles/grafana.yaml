@@ -44,13 +44,6 @@ resources:
       # the uids the electricity repo's dashboards use (its docs/handover.md, section 3)
       content: |
         apiVersion: 1
-        # Grafana keeps removed provisioned datasources unless they're listed here: the first
-        # version connected as the owner, and Prometheus already exists as "Prometheus"
-        deleteDatasources:
-          - name: electricity
-            orgId: 1
-          - name: home-prometheus
-            orgId: 1
         datasources:
           # dashboards, read-only
           - name: Electricity
