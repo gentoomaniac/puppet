@@ -872,7 +872,8 @@ docker::run_instance::instance:
     username: 1000:1000
     env:
       - GF_SERVER_ROOT_URL=https://grafana.srv.gentoomaniac.net
-      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource,grafana-worldmap-panel,grafana-piechart-panel,vonage-status-panel,doitintl-bigquery-datasource
+      # volkovlabs-form-panel: the electricity dashboard's tariff and invoice forms
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource,grafana-worldmap-panel,grafana-piechart-panel,vonage-status-panel,doitintl-bigquery-datasource,volkovlabs-form-panel
       - GF_RENDERING_SERVER_URL=http://renderer:8081/render
       - GF_RENDERING_CALLBACK_URL=http://grafana:3000/
       - GF_RENDERING_RENDERER_TOKEN=%{lookup('secret_grafana_renderer_token')}
