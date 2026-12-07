@@ -44,10 +44,12 @@ resources:
       # the uids the electricity repo's dashboards use (its docs/handover.md, section 3)
       content: |
         apiVersion: 1
-        # the first version connected as the owner; Grafana keeps removed provisioned
-        # datasources unless they're listed here
+        # Grafana keeps removed provisioned datasources unless they're listed here: the first
+        # version connected as the owner, and Prometheus already exists as "Prometheus"
         deleteDatasources:
           - name: electricity
+            orgId: 1
+          - name: home-prometheus
             orgId: 1
         datasources:
           # dashboards, read-only
@@ -75,12 +77,6 @@ resources:
               postgresVersion: 1800
             secureJsonData:
               password: "%{lookup('secret_db_grafana_tariff')}"
-          - name: home-prometheus
-            uid: home-prometheus
-            type: prometheus
-            url: http://prometheus:9090
-            jsonData:
-              timeInterval: 30s
       notify: Docker::Run[grafana]
     "/srv/tempo/data":
       ensure: directory
