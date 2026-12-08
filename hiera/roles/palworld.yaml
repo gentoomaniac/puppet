@@ -15,7 +15,7 @@ docker::docker_users:
 docker::run_instance::instance:
   palworld:
     service_provider: systemd
-    image: thijsvanloef/palworld-server-docker:latest
+    image: thijsvanloef/palworld-server-docker:v2.8
     env:
       - PUID=1000
       - PGID=1000
@@ -47,7 +47,7 @@ docker::run_instance::instance:
       - Btrfs::Subvolume[/srv/palworld]
   palworld_friendzone:
     service_provider: systemd
-    image: thijsvanloef/palworld-server-docker:latest
+    image: thijsvanloef/palworld-server-docker:v2.8
     env:
       - PUID=1000
       - PGID=1000
