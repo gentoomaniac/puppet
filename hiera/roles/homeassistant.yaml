@@ -17,7 +17,8 @@ docker::docker_users:
 docker::run_instance::instance:
   homeassistant:
     service_provider: systemd
-    image: ghcr.io/home-assistant/home-assistant:stable
+    # monthly release line; the minor tag takes its patch releases
+    image: ghcr.io/home-assistant/home-assistant:2026.12
     net: host
     env:
       - TZ=Europe/Berlin
