@@ -200,8 +200,8 @@ docker::run_instance::instance:
   # replaced gitea at git.srv.gentoomaniac.net; forgejo.srv.gentoomaniac.net still answers for old links
   forgejo:
     service_provider: systemd
-    # LTS line, supported until 2027-07-15; the major tag picks up its patch releases
-    image: codeberg.org/forgejo/forgejo:15
+    # LTS line, supported until 2027-07-15; the minor tag picks up its patch releases
+    image: codeberg.org/forgejo/forgejo:15.0
     env:
       - USER_UID=1000
       - USER_GID=1000
@@ -381,7 +381,8 @@ docker::run_instance::instance:
       - File[/srv/roundcube/db]
   trilium:
     service_provider: systemd
-    image: triliumnext/notes:stable
+    # moved from Docker Hub (triliumnext/notes, stale since v0.95.0) to ghcr; exact versions only, v0.108.0 = stable
+    image: ghcr.io/triliumnext/trilium:v0.108.0
     env:
       - USER_UID=1000
       - USER_GID=1000
@@ -408,7 +409,8 @@ docker::run_instance::instance:
 
   wor-timeline:
     service_provider: systemd
-    image: nginx:stable-alpine
+    # current nginx stable line
+    image: nginx:1.30-alpine
     expose:
       - "80"
     extra_parameters:
