@@ -91,7 +91,7 @@ resources:
       show_diff: false
       content: |
         default:
-          user: monitoring@pve
+          user: monitor@pve
           token_name: prometheus
           token_value: "%{lookup('secret_pve_exporter_token')}"
           # Proxmox's API uses its own self-signed cluster CA
