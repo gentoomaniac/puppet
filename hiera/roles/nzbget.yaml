@@ -88,7 +88,8 @@ traefik::ports:
 docker::run_instance::instance:
   nzbget:
     service_provider: systemd
-    image: linuxserver/nzbget:latest
+    # linuxserver publishes no minor tags, only exact versions
+    image: linuxserver/nzbget:26.3.20261204
     env:
       - PUID=1000
       - PGID=1000
