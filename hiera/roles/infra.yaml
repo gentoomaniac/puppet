@@ -187,10 +187,6 @@ traefik::dynamic_configs:
         [[http.services.proxmox.loadBalancer.servers]]
           url = "https://sto-proxmox-a1.sto.gentoomaniac.net:8006/"
 
-      [http.services.proxmox2.loadBalancer]
-        [[http.services.proxmox2.loadBalancer.servers]]
-          url = "https://sto-proxmox-a2.sto.gentoomaniac.net:8006/"
-
     [http.routers]
       [http.routers.redirect-to-https]
         rule = "HostRegexp(`.+`)"
