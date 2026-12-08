@@ -76,6 +76,27 @@ resources:
       group: spot-price-fetcher
       mode: "0440"
       content: "%{lookup('secret_db_spot_price_fetcher')}"
+    # pve-exporter runs as prometheus (101); the token is read from Vault. show_diff keeps
+    # the token out of the Puppet log.
+    "/etc/pve-exporter":
+      ensure: directory
+      owner: root
+      group: 101
+      mode: "0750"
+    "/etc/pve-exporter/pve.yml":
+      ensure: file
+      owner: root
+      group: 101
+      mode: "0440"
+      show_diff: false
+      content: |
+        default:
+          user: monitoring@pve
+          token_name: prometheus
+          token_value: "%{lookup('secret_pve_exporter_token')}"
+          # Proxmox's API uses its own self-signed cluster CA
+          verify_ssl: false
+      notify: Docker::Run[pve-exporter]
     # grafana runs as 1000:1000 and writes straight into /srv/grafana
     "/srv/grafana":
       ensure: directory
@@ -259,6 +280,24 @@ resources:
               - targets:
                 - sto-coredns-a1.sto.gentoomaniac.net:9153
                 - sto-coredns-c1.sto.gentoomaniac.net:9153
+          # Proxmox API via pve-exporter: the target is the Proxmox host, the scrape goes to
+          # the exporter (multi-target exporter pattern)
+          - job_name: "pve"
+            metrics_path: /pve
+            params:
+              module: [default]
+              cluster: ["1"]
+              node: ["1"]
+            static_configs:
+              - targets:
+                - sto-proxmox-a1.sto.gentoomaniac.net
+            relabel_configs:
+              - source_labels: [__address__]
+                target_label: __param_target
+              - source_labels: [__param_target]
+                target_label: instance
+              - target_label: __address__
+                replacement: pve-exporter:9221
           - job_name: "freenas"
             static_configs:
               - targets:
@@ -908,6 +947,24 @@ docker::run_instance::instance:
       - Docker_network[web]
       - File[/srv/prometheus/data]
       - File[/srv/prometheus/prometheus.yml]
+
+  # reads the Proxmox API, scraped by prometheus over the web network
+  pve-exporter:
+    service_provider: systemd
+    image: prompve/prometheus-pve-exporter:3.12
+    extra_parameters:
+      - --restart=unless-stopped
+    labels:
+      - traefik.enable=false
+    net:
+      - web
+    pull_on_start: true
+    volumes:
+      - /etc/pve-exporter/pve.yml:/etc/prometheus/pve.yml:ro
+    require:
+      - Class[docker]
+      - Docker_network[web]
+      - File[/etc/pve-exporter/pve.yml]
 
   # scripts push metrics here, e.g.
   #   echo "backup_last_success $(date +%s)" | curl --data-binary @- \
