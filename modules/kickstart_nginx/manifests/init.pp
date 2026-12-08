@@ -1,8 +1,12 @@
 # Class: kickstart_nginx
 #
-#
+# @param labels
+#   Traefik labels of the nginx container.
+# @param image
+#   nginx image, a floating minor tag of mainline (what the untagged `nginx` was).
 class kickstart_nginx (
   $labels = [],
+  String $image = 'nginx:1.31',
 ) {
 
   btrfs::subvolume { '/srv/ksnginx':
@@ -21,7 +25,7 @@ class kickstart_nginx (
 
   docker::run { 'ksnginx':
     service_provider => 'systemd',
-    image            => 'nginx',
+    image            => $image,
     expose           => ['80/tcp'],
     net              => ['web'],
     labels           => $labels,

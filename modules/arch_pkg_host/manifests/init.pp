@@ -10,6 +10,8 @@
 # @param build_repos
 #   GitHub repo URLs (https://github.com/<owner>/<repo>) with a PKGBUILD at the root
 #   of the default branch, built into the repo.
+# @param image
+#   nginx image, a floating minor tag of mainline (what the untagged `nginx` was).
 class arch_pkg_host (
   Array[String] $labels = [
     "traefik.enable=true",
@@ -20,6 +22,7 @@ class arch_pkg_host (
     "traefik.http.routers.arch-pkg-host.middlewares=arch-pkg-host-allowlist",
   ],
   Array[Pattern[/\Ahttps?:\/\/github\.com\/[^\/\s]+\/[^\/\s]+\/?\z/]] $build_repos = [],
+  String $image = 'nginx:1.31',
 ) {
   $repo_dir = '/srv/arch-pkg-host'
   $build_config = '/etc/arch-repo-build.conf'
@@ -33,7 +36,7 @@ class arch_pkg_host (
 
   docker::run { 'arch-pkg-host':
     service_provider => 'systemd',
-    image            => 'nginx',
+    image            => $image,
     expose           => ['80/tcp'],
     net              => ['web'],
     labels           => $labels,

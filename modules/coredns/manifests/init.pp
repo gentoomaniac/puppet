@@ -1,7 +1,10 @@
 # Class: coredns
 #
-#
-class coredns {
+# @param image
+#   CoreDNS image; coredns publishes only exact versions, no floating minor tags.
+class coredns (
+  String $image = 'coredns/coredns:1.15.0',
+) {
   btrfs::subvolume { '/srv/coredns':
     ensure => present,
   }
@@ -24,7 +27,7 @@ class coredns {
 
   docker::run { 'coredns':
     service_provider => 'systemd',
-    image            => 'coredns/coredns',
+    image            => $image,
     ports            => ['53:53', '53:53/udp', '9153:9153/tcp'],
     command          => '-conf /data/Corefile',
     dns              => ['8.8.8.8', '8.8.4.4'],
