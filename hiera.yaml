@@ -16,7 +16,7 @@ hierarchy:
       default_field: value
       mounts:
         puppet:
-          - "fqdn/%{facts.fqdn}/"
+          - "fqdn/%{facts.networking.fqdn}/"
           - "role/%{facts.role}/"
           - "common"
 
