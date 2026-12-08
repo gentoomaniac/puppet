@@ -383,7 +383,8 @@ docker::run_instance::instance:
       - Btrfs::Subvolume[/srv/tautulli]
   plex:
     service_provider: systemd
-    image: plexinc/pms-docker:latest
+    # plex publishes only exact build tags
+    image: plexinc/pms-docker:1.43.6.11212-fa660d0cd
     env:
       - TZ=Europe/Berlin
       # GID of the host's video group on Arch, for HW transcoding once /dev/dri is passed through
@@ -428,7 +429,8 @@ docker::run_instance::instance:
       - Service[avahi-daemon]
   youtube-dl:
     service_provider: systemd
-    image: ghcr.io/voc0der/youtubedl-material:nightly
+    # nightly channel only; pin its newest dated build
+    image: ghcr.io/voc0der/youtubedl-material:nightly-2026-03-07
     env:
       - ALLOW_CONFIG_MUTATIONS=true
     expose:
