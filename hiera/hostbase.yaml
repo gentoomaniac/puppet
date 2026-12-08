@@ -112,8 +112,8 @@ docker::run_instance::instance:
       - /:/host:ro,rslave
   cadvisor:
     service_provider: systemd
-    # gcr.io stopped at v0.55.1; newer releases are on ghcr.io/google/cadvisor
-    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    # gcr.io stopped at v0.55.1; ghcr.io has the newer releases and floating minor tags
+    image: ghcr.io/google/cadvisor:0.61
     extra_parameters:
       - --restart=unless-stopped
       - --pid="host"
