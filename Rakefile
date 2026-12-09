@@ -88,9 +88,9 @@ task :spec_prep do
      '--target-dir', target, '--ignore-dependencies'
 end
 
-desc 'Compile the catalog of every Arch host (rspec-puppet)'
+desc 'Compile the catalog of every Arch host and of classes no host uses yet (rspec-puppet)'
 task spec: :spec_prep do
-  sh 'rspec', 'spec/hosts'
+  sh 'rspec', 'spec/hosts', 'spec/classes'
 end
 
 task default: %i[lint spec]

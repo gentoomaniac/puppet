@@ -1,0 +1,38 @@
+<%- | String $host,
+      Stdlib::Absolutepath $subvolume,
+      Array[String] $include,
+      Array[String] $exclude,
+      Array[String] $required,
+      Enum['btrfs', 'none'] $snapshot,
+      String $pre_command,
+      String $post_command,
+      Integer[1] $command_timeout,
+      Integer[1] $retention_days,
+      Array[String] $age_recipients,
+      Stdlib::Absolutepath $outbox,
+      Stdlib::Absolutepath $staging,
+      Integer[1] $outbox_keep_days,
+      Stdlib::Absolutepath $textfile_directory,
+      String $gcs_bucket,
+      Stdlib::Absolutepath $gcs_key_file,
+      String $cloud_sdk_image,
+| -%>
+# MANAGED BY PUPPET, sourced by /usr/local/bin/backup-run
+HOST=<%= shell_escape($host) %>
+SUBVOLUME=<%= shell_escape($subvolume) %>
+INCLUDE=(<%= $include.map |$item| { shell_escape($item) }.join(' ') %>)
+EXCLUDE=(<%= $exclude.map |$item| { shell_escape($item) }.join(' ') %>)
+REQUIRED=(<%= $required.map |$item| { shell_escape($item) }.join(' ') %>)
+SNAPSHOT=<%= $snapshot %>
+PRE_COMMAND=<%= shell_escape($pre_command) %>
+POST_COMMAND=<%= shell_escape($post_command) %>
+COMMAND_TIMEOUT=<%= $command_timeout %>
+RETENTION_DAYS=<%= $retention_days %>
+RECIPIENTS=(<%= $age_recipients.map |$item| { shell_escape($item) }.join(' ') %>)
+OUTBOX=<%= shell_escape($outbox) %>
+STAGING=<%= shell_escape($staging) %>
+OUTBOX_KEEP_DAYS=<%= $outbox_keep_days %>
+TEXTFILE_DIR=<%= shell_escape($textfile_directory) %>
+GCS_BUCKET=<%= shell_escape($gcs_bucket) %>
+GCS_KEY_FILE=<%= shell_escape($gcs_key_file) %>
+CLOUD_SDK_IMAGE=<%= shell_escape($cloud_sdk_image) %>
