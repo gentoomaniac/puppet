@@ -115,5 +115,7 @@ python3 -m venv .venv
 .venv/bin/github-to-forgejo --help
 ```
 
+- `grafana-dashboards/`: backup of the Grafana dashboards as JSON, plus export, push and the
+  Backups dashboard built in code; see its README.
 - `github-to-forgejo/`: imports GitHub repos into Forgejo with issues, pull requests, releases and
   wiki, keeping visibility; see its README.

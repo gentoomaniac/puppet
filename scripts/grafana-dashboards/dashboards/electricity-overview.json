@@ -1,0 +1,4625 @@
+{
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "icon": "bolt",
+      "title": "Live",
+      "type": "link",
+      "url": "/d/electricity-live"
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": [],
+      "title": "Year $year \u00b7 ${pricing:text}",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(kwh) FROM daily_consumption WHERE year::text = '$year'",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Supplier (spot \u00d7 markup + fees, monthly fee) plus grid owner (annual fee per day, transfer fee, energy tax), all incl. VAT. Empty for months without a grid tariff.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 3,
+        "y": 1
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END) FROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Cost incl. VAT",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Supplier and grid cost incl. VAT and fees divided by consumption.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "SEK/kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 7,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END) / sum(kwh)\nFROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Price paid",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 10,
+        "y": 1
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(kwh) FROM daily_consumption WHERE year::text = '$year'",
+          "refId": "A"
+        }
+      ],
+      "title": "Average per day",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Plain average of all hourly spot prices of the year, excl. VAT.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "suffix: \u00f6re/kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 13,
+        "y": 1
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(ore_per_kwh) FROM hourly_spot_price\nWHERE EXTRACT(year FROM ts AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND area = '$area'",
+          "refId": "A"
+        }
+      ],
+      "title": "Spot average",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What an hourly-price contract would have saved on the supplier's energy, incl. VAT, compared with the monthly average. Negative: hourly pricing would have cost more.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 17,
+        "y": 1
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(hourly_pricing_saving_sek_incl_vat) FROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Hourly pricing would save",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Consumed hours without an hourly price. On the hourly basis their months drop out of the totals, so the cost above is too low while this is not 0.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "id": 8,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(hours_without_price) FROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Unpriced hours",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Mirrors the Prices sheet: supplier and grid (Vattenfall) costs per month on the basis picked in Pricing. Amounts excl. VAT unless marked; grid energy includes the energy tax. Your spot: the spot price weighted by your hourly consumption. Unpriced h: consumed hours without an hourly price. What an hourly-price contract would have saved on the supplier's energy, incl. VAT, compared with the monthly average. Negative: hourly pricing would have cost more.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 70
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Supplier.*|Grid.*|Total.*|Hourly saving"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kr"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\(\u00f6re\\)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SEK/kWh"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "fields": [
+            "kWh",
+            "Supplier energy",
+            "Supplier fee",
+            "Supplier incl. VAT",
+            "Grid energy",
+            "Grid fee",
+            "Grid incl. VAT",
+            "Total incl. VAT",
+            "Hourly saving"
+          ],
+          "reducer": [
+            "sum"
+          ],
+          "show": true
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  to_char(month AT TIME ZONE 'Europe/Stockholm', 'FMMonth') AS \"Month\",\n  kwh AS \"kWh\",\n  monthly_spot_ore_per_kwh AS \"Spot avg (\u00f6re)\",\n  weighted_spot_ore_per_kwh AS \"Your spot (\u00f6re)\",\n  CASE '$pricing' WHEN 'hourly' THEN hourly_priced_energy_cost_sek WHEN 'monthly_avg' THEN monthly_avg_priced_energy_cost_sek ELSE energy_cost_sek END AS \"Supplier energy\",\n  fixed_fee_sek AS \"Supplier fee\",\n  CASE '$pricing' WHEN 'hourly' THEN total_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_monthly_avg_priced_sek_incl_vat ELSE total_sek_incl_vat END AS \"Supplier incl. VAT\",\n  grid_energy_cost_sek AS \"Grid energy\",\n  grid_fixed_fee_sek AS \"Grid fee\",\n  grid_total_sek_incl_vat AS \"Grid incl. VAT\",\n  CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END AS \"Total incl. VAT\",\n  CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END / NULLIF(kwh, 0) AS \"SEK/kWh\",\n  hourly_pricing_saving_sek_incl_vat AS \"Hourly saving\",\n  hours_without_price AS \"Unpriced h\"\nFROM monthly_totals\nWHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)\nORDER BY month",
+          "refId": "A"
+        }
+      ],
+      "title": "Monthly cost $year",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "id": 10,
+      "panels": [],
+      "title": "Contract options: monthly average, hourly or fixed price",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Monthly average: what the contract bills. Hourly-weighted: what your consumption profile met at hourly prices. A higher blue bar means you use more power in the expensive hours.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "unit": "suffix: \u00f6re/kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monthly average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Your hourly-weighted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 11,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(month AT TIME ZONE 'Europe/Stockholm', 'Mon') AS month,\n  monthly_spot_ore_per_kwh AS \"Monthly average\",\n  weighted_spot_ore_per_kwh AS \"Your hourly-weighted\"\nFROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL) ORDER BY monthly_totals.month",
+          "refId": "A"
+        }
+      ],
+      "title": "Spot price per month $year: monthly average vs your hourly-weighted",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What an hourly-price contract would have saved on the supplier's energy, incl. VAT, compared with the monthly average. Negative: hourly pricing would have cost more.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": null,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 12,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::int AS year,\n  EXTRACT(month FROM month AT TIME ZONE 'Europe/Stockholm')::int AS mm, hourly_pricing_saving_sek_incl_vat AS v\nFROM monthly_totals WHERE (area = '$area' OR area IS NULL)\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "What hourly pricing would have saved",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What the billed energy cost per kWh, incl. VAT, markup and fee included. A fixed-price offer (incl. VAT) below this would have been cheaper over the year.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "suffix: \u00f6re/kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 30
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(energy_cost_sek * (SELECT vat_factor FROM tariff WHERE valid_from <= (month AT TIME ZONE 'Europe/Stockholm')::date ORDER BY valid_from DESC LIMIT 1)) * 100\n  / sum(kwh) FILTER (WHERE energy_cost_sek IS NOT NULL)\nFROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Break-even fixed price $year",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What a fixed energy price of $fixed \u00f6re/kWh incl. VAT (set at the top) would have saved against the billed energy, incl. VAT. Negative: the fixed price would have cost more.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 34
+      },
+      "id": 14,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum((energy_cost_sek * (SELECT vat_factor FROM tariff WHERE valid_from <= (month AT TIME ZONE 'Europe/Stockholm')::date ORDER BY valid_from DESC LIMIT 1) - NULLIF('$fixed', '')::float8 * kwh / 100)) FROM monthly_totals WHERE EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::text = '$year' AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Fixed price would save $year",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What a fixed energy price of $fixed \u00f6re/kWh incl. VAT (set at the top) would have saved against the billed energy, incl. VAT. Negative: the fixed price would have cost more. Running total: the cheap summer months against the expensive winter ones.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": null,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 18,
+        "x": 6,
+        "y": 30
+      },
+      "id": 15,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT\n  EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::int AS year, EXTRACT(month FROM month AT TIME ZONE 'Europe/Stockholm')::int AS mm,\n  sum((energy_cost_sek * (SELECT vat_factor FROM tariff WHERE valid_from <= (month AT TIME ZONE 'Europe/Stockholm')::date ORDER BY valid_from DESC LIMIT 1) - NULLIF('$fixed', '')::float8 * kwh / 100)) OVER (PARTITION BY date_trunc('year', month, 'Europe/Stockholm') ORDER BY month) AS v\nFROM monthly_totals WHERE (area = '$area' OR area IS NULL)\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Fixed price of $fixed \u00f6re/kWh: saving so far in the year",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "id": 16,
+      "panels": [],
+      "title": "Compare years",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "suffix: kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 39
+      },
+      "id": 17,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT year, EXTRACT(month FROM day)::int AS mm, sum(kwh) AS v\nFROM daily_consumption WHERE year::text IN ($compare) GROUP BY 1, 2\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption per month",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 39
+      },
+      "id": 18,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::int AS year,\n  EXTRACT(month FROM month AT TIME ZONE 'Europe/Stockholm')::int AS mm, CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END AS v\nFROM monthly_totals WHERE (area = '$area' OR area IS NULL)\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Cost per month incl. VAT",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Every year laid over one calendar (year 2000, so 29 February has its own place).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "id": 19,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xField": "Day"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (EXTRACT(epoch FROM reference_day) * 1000)::bigint AS x,\n  year::text AS year,\n  avg(kwh) OVER (PARTITION BY year ORDER BY day::timestamp RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW) AS v\nFROM daily_consumption WHERE year::text IN ($compare)\nORDER BY x, year",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption per day, 7-day average",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "x",
+            "valueField": "v"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "number",
+                "targetField": "x\\year"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "x\\year": "Day"
+            }
+          }
+        }
+      ],
+      "type": "trend"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 57
+      },
+      "id": 20,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT year, EXTRACT(month FROM day)::int AS mm, avg(kwh) AS v\nFROM daily_consumption WHERE year::text IN ($compare) GROUP BY 1, 2\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Average consumption per day",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Total cost incl. VAT and the monthly fee divided by consumption.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 2,
+          "unit": "SEK/kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 57
+      },
+      "id": 21,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::int AS year,\n  EXTRACT(month FROM month AT TIME ZONE 'Europe/Stockholm')::int AS mm, CASE '$pricing' WHEN 'hourly' THEN total_with_grid_hourly_priced_sek_incl_vat WHEN 'monthly_avg' THEN total_with_grid_monthly_avg_priced_sek_incl_vat ELSE total_with_grid_sek_incl_vat END / NULLIF(kwh, 0) AS v\nFROM monthly_totals WHERE (area = '$area' OR area IS NULL)\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Price paid per kWh",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Plain average of all hourly spot prices of the month excl. VAT, as the contract bills it.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2022"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2023"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2024"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2025"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2026"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2027"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2028"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2029"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 57
+      },
+      "id": 22,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\nSELECT EXTRACT(year FROM month AT TIME ZONE 'Europe/Stockholm')::int AS year,\n  EXTRACT(month FROM month AT TIME ZONE 'Europe/Stockholm')::int AS mm, ore_per_kwh AS v\nFROM monthly_spot_price WHERE area = '$area'\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, y.year::text AS year, v.v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN unnest(ARRAY[$compare]::int[]) AS y(year)\nLEFT JOIN v ON v.mm = g.mm AND v.year = y.year\nORDER BY g.mm, y.year",
+          "refId": "A"
+        }
+      ],
+      "title": "Spot monthly average (\u00f6re/kWh)",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "year",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 66
+      },
+      "id": 23,
+      "panels": [],
+      "title": "Selected period (time picker) \u00b7 ${pricing:text}",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 67
+      },
+      "id": 24,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(kwh) FROM consumption WHERE $__timeFilter(ts)",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Share of consumption between 06:00 and 22:00 local time.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 67
+      },
+      "id": 25,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(kwh) FILTER (WHERE EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm') BETWEEN 6 AND 21) / NULLIF(sum(kwh), 0)\nFROM consumption WHERE $__timeFilter(ts)",
+          "refId": "A"
+        }
+      ],
+      "title": "06\u201322 share",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 67
+      },
+      "id": 26,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(d) FROM (SELECT sum(kwh) AS d FROM consumption WHERE $__timeFilter(ts)\nGROUP BY (ts AT TIME ZONE 'Europe/Stockholm')::date) x",
+          "refId": "A"
+        }
+      ],
+      "title": "Average per day",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Supplier and grid per-kWh cost incl. VAT, without the fixed fees, so it works for any time range.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 67
+      },
+      "id": 27,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(CASE '$pricing' WHEN 'hourly' THEN hourly_priced_energy_cost_sek_incl_vat WHEN 'monthly_avg' THEN monthly_avg_priced_energy_cost_sek_incl_vat ELSE energy_cost_sek_incl_vat END + grid_energy_cost_sek_incl_vat)\nFROM hourly_cost WHERE $__timeFilter(ts) AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Energy cost incl. VAT",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "What an hourly-price contract would have saved on the supplier's energy, incl. VAT, compared with the monthly average. Negative: hourly pricing would have cost more.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 67
+      },
+      "id": 28,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(monthly_avg_priced_energy_cost_sek_incl_vat\n  - hourly_priced_energy_cost_sek_incl_vat)\nFROM hourly_cost WHERE $__timeFilter(ts) AND (area = '$area' OR area IS NULL)",
+          "refId": "A"
+        }
+      ],
+      "title": "Hourly pricing would save",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 67
+      },
+      "id": 29,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(temperature_c) FROM consumption WHERE $__timeFilter(ts)",
+          "refId": "A"
+        }
+      ],
+      "title": "Average temperature",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#338ced",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 2,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 71
+      },
+      "id": 30,
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT ts AS time, kwh AS \"kWh\" FROM consumption WHERE $__timeFilter(ts) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption per hour",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#e76624",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 1,
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 79
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT ts_start AS time, ore_per_kwh AS \"Spot\" FROM spot_price WHERE area = '$area' AND $__timeFilter(ts_start) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Spot price (\u00f6re/kWh, excl. VAT)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#e76624",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 1,
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 85
+      },
+      "id": 32,
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', ts, 'Europe/Stockholm') AS time,\n  avg(ore_per_kwh) AS \"Daily average\"\nFROM hourly_spot_price WHERE area = '$area' AND $__timeFilter(ts) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Spot price per day, daily average (\u00f6re/kWh, excl. VAT)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Split as in the month sheets: 06\u201322 local time and the remaining off hours.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "06\u201322"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Off hours"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 16,
+        "x": 0,
+        "y": 91
+      },
+      "id": 33,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.95,
+        "groupWidth": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char((ts AT TIME ZONE 'Europe/Stockholm')::date, 'DD Mon') AS day,\n  sum(kwh) FILTER (WHERE EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm') BETWEEN 6 AND 21) AS \"06\u201322\",\n  sum(kwh) FILTER (WHERE EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm') NOT BETWEEN 6 AND 21) AS \"Off hours\"\nFROM consumption WHERE $__timeFilter(ts)\nGROUP BY (ts AT TIME ZONE 'Europe/Stockholm')::date ORDER BY (ts AT TIME ZONE 'Europe/Stockholm')::date",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption per day",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#00a888",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 1,
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 91
+      },
+      "id": 34,
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', ts, 'Europe/Stockholm') AS time, avg(temperature_c) AS \"\u00b0C\"\nFROM consumption WHERE $__timeFilter(ts) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Average temperature per day",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Compare with the spot price by hour: consumption you can move out of expensive hours is what makes hourly pricing pay.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#338ced",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 100
+      },
+      "id": 35,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(make_time(h, 0, 0), 'HH24:MI') AS hour,\n  avg(kwh) AS \"kWh\"\nFROM (SELECT kwh, EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm')::int AS h FROM consumption WHERE $__timeFilter(ts)) x\nGROUP BY h ORDER BY h",
+          "refId": "A"
+        }
+      ],
+      "title": "Average consumption by hour of day",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Excl. VAT. Hours where this is high are the expensive ones to use power in.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#e76624",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 85,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "unit": "suffix: \u00f6re/kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 100
+      },
+      "id": 36,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(make_time(h, 0, 0), 'HH24:MI') AS hour,\n  avg(ore_per_kwh) AS \"Spot\"\nFROM (SELECT ore_per_kwh, EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm')::int AS h FROM hourly_spot_price\n      WHERE area = '$area' AND $__timeFilter(ts)) x\nGROUP BY h ORDER BY h",
+          "refId": "A"
+        }
+      ],
+      "title": "Average spot price by hour of day",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "The day \u00d7 hour grid of the month sheets. Brighter is more.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "suffix: kWh"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 109
+      },
+      "id": 37,
+      "options": {
+        "calculate": false,
+        "cellGap": 2,
+        "cellValues": {
+          "decimals": 2,
+          "unit": "suffix: kWh"
+        },
+        "color": {
+          "exponent": 0.5,
+          "fill": "#338ced",
+          "mode": "scheme",
+          "reverse": false,
+          "scale": "exponential",
+          "scheme": "Blues",
+          "steps": 64
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "legend": {
+          "show": true
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "tooltip": {
+          "mode": "single",
+          "showColorScale": true,
+          "yHistogram": false
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', ts, 'Europe/Stockholm') AS time,\n  sum(kwh) FILTER (WHERE h = 0) AS \"00\",\n  sum(kwh) FILTER (WHERE h = 1) AS \"01\",\n  sum(kwh) FILTER (WHERE h = 2) AS \"02\",\n  sum(kwh) FILTER (WHERE h = 3) AS \"03\",\n  sum(kwh) FILTER (WHERE h = 4) AS \"04\",\n  sum(kwh) FILTER (WHERE h = 5) AS \"05\",\n  sum(kwh) FILTER (WHERE h = 6) AS \"06\",\n  sum(kwh) FILTER (WHERE h = 7) AS \"07\",\n  sum(kwh) FILTER (WHERE h = 8) AS \"08\",\n  sum(kwh) FILTER (WHERE h = 9) AS \"09\",\n  sum(kwh) FILTER (WHERE h = 10) AS \"10\",\n  sum(kwh) FILTER (WHERE h = 11) AS \"11\",\n  sum(kwh) FILTER (WHERE h = 12) AS \"12\",\n  sum(kwh) FILTER (WHERE h = 13) AS \"13\",\n  sum(kwh) FILTER (WHERE h = 14) AS \"14\",\n  sum(kwh) FILTER (WHERE h = 15) AS \"15\",\n  sum(kwh) FILTER (WHERE h = 16) AS \"16\",\n  sum(kwh) FILTER (WHERE h = 17) AS \"17\",\n  sum(kwh) FILTER (WHERE h = 18) AS \"18\",\n  sum(kwh) FILTER (WHERE h = 19) AS \"19\",\n  sum(kwh) FILTER (WHERE h = 20) AS \"20\",\n  sum(kwh) FILTER (WHERE h = 21) AS \"21\",\n  sum(kwh) FILTER (WHERE h = 22) AS \"22\",\n  sum(kwh) FILTER (WHERE h = 23) AS \"23\"\nFROM (SELECT ts, kwh, EXTRACT(hour FROM ts AT TIME ZONE 'Europe/Stockholm')::int AS h FROM consumption WHERE $__timeFilter(ts)) x\nGROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Consumption by day and hour (kWh)",
+      "type": "heatmap"
+    },
+    {
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "description": "The provider's export against the house's own meter (Prometheus, from January 2025). They should lie on top of each other; a gap means missing or wrong data on one side.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 2,
+          "unit": "suffix: kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Provider"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P1 meter"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 120
+      },
+      "id": 38,
+      "interval": "1h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(ts, $__interval), sum(kwh) AS \"Provider\" FROM consumption WHERE $__timeFilter(ts) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(homewizard_total_power_import_kwh{name=\"P1 Meter\"}[$__interval] offset -$__interval))",
+          "legendFormat": "P1 meter",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Consumption: provider vs P1 meter",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 129
+      },
+      "id": 39,
+      "panels": [],
+      "title": "Invoices: what the providers billed, against what is calculated for the same calendar month",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Prefilled with last month. Energy is the sum of all per-kWh lines, fixed the monthly fee and add-ons (supplier) or the subscription (grid). Adjustments are lines correcting or crediting other periods, 0 for none. The stated spot price is optional; credit notes are negative.",
+      "gridPos": {
+        "h": 20,
+        "w": 12,
+        "x": 0,
+        "y": 130
+      },
+      "id": 40,
+      "options": {
+        "buttonGroup": {
+          "orientation": "left",
+          "size": "md"
+        },
+        "confirmModal": {
+          "body": "These values will be stored:",
+          "cancel": "Cancel",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Field",
+            "newValue": "To save",
+            "oldValue": "Prefilled"
+          },
+          "confirm": "Save",
+          "elementDisplayMode": "all",
+          "title": "Save invoice?"
+        },
+        "elements": [
+          {
+            "fieldName": "provider",
+            "id": "provider",
+            "labelWidth": 24,
+            "options": [
+              {
+                "label": "Supplier",
+                "value": "supplier"
+              },
+              {
+                "label": "Grid owner",
+                "value": "grid"
+              }
+            ],
+            "queryField": {
+              "label": "A:provider",
+              "refId": "A",
+              "value": "provider"
+            },
+            "title": "Provider",
+            "type": "radio"
+          },
+          {
+            "fieldName": "period_start",
+            "id": "period_start",
+            "labelWidth": 24,
+            "queryField": {
+              "label": "A:period_start",
+              "refId": "A",
+              "value": "period_start"
+            },
+            "title": "Period start",
+            "tooltip": "With the provider, the key: an existing pair is corrected.",
+            "type": "date"
+          },
+          {
+            "fieldName": "period_end",
+            "id": "period_end",
+            "labelWidth": 24,
+            "queryField": {
+              "label": "A:period_end",
+              "refId": "A",
+              "value": "period_end"
+            },
+            "title": "Period end",
+            "tooltip": "Last day of the billed period.",
+            "type": "date"
+          },
+          {
+            "id": "company",
+            "labelWidth": 24,
+            "title": "Company",
+            "tooltip": "Optional. Left empty, a corrected invoice keeps the company it was imported with.",
+            "type": "string"
+          },
+          {
+            "id": "invoice_number",
+            "labelWidth": 24,
+            "title": "Invoice number",
+            "tooltip": "Optional.",
+            "type": "string"
+          },
+          {
+            "id": "kwh",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": 0,
+            "title": "Billed kWh",
+            "type": "number"
+          },
+          {
+            "id": "energy_sek_excl_vat",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": -100000,
+            "title": "Energy excl. VAT (SEK)",
+            "type": "number"
+          },
+          {
+            "id": "fixed_sek_excl_vat",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": -100000,
+            "title": "Fixed excl. VAT (SEK)",
+            "type": "number"
+          },
+          {
+            "id": "adjustment_sek_excl_vat",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": -100000,
+            "title": "Adjustments excl. VAT (SEK)",
+            "type": "number"
+          },
+          {
+            "id": "spot_ore_per_kwh",
+            "labelWidth": 24,
+            "title": "Stated spot avg (\u00f6re/kWh)",
+            "type": "string"
+          },
+          {
+            "id": "vat_sek",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": -100000,
+            "title": "VAT (SEK)",
+            "type": "number"
+          },
+          {
+            "id": "total_sek",
+            "labelWidth": 24,
+            "max": 100000,
+            "min": -100000,
+            "title": "Total to pay (SEK)",
+            "type": "number"
+          },
+          {
+            "id": "note",
+            "labelWidth": 24,
+            "title": "Note",
+            "tooltip": "Anything worth remembering about this invoice.",
+            "type": "string"
+          }
+        ],
+        "initial": {
+          "code": "",
+          "datasource": "electricity-pg",
+          "highlight": true,
+          "highlightColor": "orange",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-pg"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "SELECT 'supplier' AS provider, (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') - interval '1 month')::date::text AS period_start,\n  (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') - interval '1 month' + interval '1 month' - interval '1 day')::date::text AS period_end,\n  0 AS adjustment_sek_excl_vat",
+            "refId": "A"
+          }
+        },
+        "layout": {
+          "orientation": "horizontal",
+          "padding": 10,
+          "variant": "single"
+        },
+        "reset": {
+          "icon": "process",
+          "text": "Reset",
+          "variant": "secondary"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "saveDefault": {
+          "icon": "save",
+          "text": "Save default",
+          "variant": "hidden"
+        },
+        "submit": {
+          "icon": "save",
+          "text": "Save invoice",
+          "variant": "primary"
+        },
+        "sync": true,
+        "update": {
+          "code": "if (context.panel.response && context.panel.response.state === 'Done') {\n  context.grafana.notifySuccess(['Invoice', 'Saved.']);\n  context.grafana.locationService.reload();\n} else {\n  context.grafana.notifyError(['Invoice', 'Not saved, see the message in the form.']);\n}",
+          "confirm": true,
+          "datasource": "electricity-tariff",
+          "getPayload": "const v = {};\ncontext.panel.elements.forEach((e) => { v[e.id] = e.value; });\nconst fail = (msg) => ({ sql: \"SELECT 'Not saved: \" + msg + \"'::int\" });\nconst dateOf = (value) => {\n  if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n    return value;\n  }\n  const d = new Date(value);\n  if (value == null || value === '' || isNaN(d.getTime())) {\n    return null;\n  }\n  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');\n};\nconst values = [];\nif (![\"supplier\", \"grid\"].includes(v[\"provider\"])) {\n  return fail(\"pick the provider\");\n}\nvalues.push(\"'\" + v[\"provider\"] + \"'\");\n{\n  const date = dateOf(v[\"period_start\"]);\n  if (date === null) {\n    return fail(\"period start\" + ' is not a date');\n  }\n  values.push(\"'\" + date + \"'\");\n}\n{\n  const date = dateOf(v[\"period_end\"]);\n  if (date === null) {\n    return fail(\"period end\" + ' is not a date');\n  }\n  values.push(\"'\" + date + \"'\");\n}\n{\n  const hex = Array.from(new TextEncoder().encode(v[\"company\"] || ''), (b) => b.toString(16).padStart(2, '0')).join('');\n  values.push(hex ? \"convert_from(decode('\" + hex + \"', 'hex'), 'UTF8')\" : 'NULL');\n}\n{\n  const hex = Array.from(new TextEncoder().encode(v[\"invoice_number\"] || ''), (b) => b.toString(16).padStart(2, '0')).join('');\n  values.push(hex ? \"convert_from(decode('\" + hex + \"', 'hex'), 'UTF8')\" : 'NULL');\n}\n{\n  const n = Number(v[\"kwh\"]);\n  if (v[\"kwh\"] == null || String(v[\"kwh\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 100000) {\n    return fail(\"Billed kWh must be between 0 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"energy_sek_excl_vat\"]);\n  if (v[\"energy_sek_excl_vat\"] == null || String(v[\"energy_sek_excl_vat\"]).trim() === '' || !Number.isFinite(n) || n < -100000 || n > 100000) {\n    return fail(\"Energy excl. VAT (SEK) must be between -100000 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"fixed_sek_excl_vat\"]);\n  if (v[\"fixed_sek_excl_vat\"] == null || String(v[\"fixed_sek_excl_vat\"]).trim() === '' || !Number.isFinite(n) || n < -100000 || n > 100000) {\n    return fail(\"Fixed excl. VAT (SEK) must be between -100000 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"adjustment_sek_excl_vat\"]);\n  if (v[\"adjustment_sek_excl_vat\"] == null || String(v[\"adjustment_sek_excl_vat\"]).trim() === '' || !Number.isFinite(n) || n < -100000 || n > 100000) {\n    return fail(\"Adjustments excl. VAT (SEK) must be between -100000 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"spot_ore_per_kwh\"]);\n  if (v[\"spot_ore_per_kwh\"] == null || String(v[\"spot_ore_per_kwh\"]).trim() === '') {\n    values.push('NULL');\n  } else if (!Number.isFinite(n) || n < -1000 || n > 1000) {\n    return fail(\"Stated spot avg (\\u00f6re/kWh) must be between -1000 and 1000\");\n  } else {\n    values.push(String(n));\n  }\n}\n{\n  const n = Number(v[\"vat_sek\"]);\n  if (v[\"vat_sek\"] == null || String(v[\"vat_sek\"]).trim() === '' || !Number.isFinite(n) || n < -100000 || n > 100000) {\n    return fail(\"VAT (SEK) must be between -100000 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"total_sek\"]);\n  if (v[\"total_sek\"] == null || String(v[\"total_sek\"]).trim() === '' || !Number.isFinite(n) || n < -100000 || n > 100000) {\n    return fail(\"Total to pay (SEK) must be between -100000 and 100000\");\n  }\n  values.push(String(n));\n}\n{\n  const hex = Array.from(new TextEncoder().encode(v[\"note\"] || ''), (b) => b.toString(16).padStart(2, '0')).join('');\n  values.push(hex ? \"convert_from(decode('\" + hex + \"', 'hex'), 'UTF8')\" : 'NULL');\n}\nreturn { sql: 'INSERT INTO invoice (provider, period_start, period_end, company, invoice_number, kwh, energy_sek_excl_vat, fixed_sek_excl_vat, adjustment_sek_excl_vat, spot_ore_per_kwh, vat_sek, total_sek, note) VALUES (' + values.join(', ') + ') ON CONFLICT (provider, period_start) DO UPDATE SET '\n  + 'period_end = EXCLUDED.period_end, company = COALESCE(EXCLUDED.company, invoice.company), invoice_number = EXCLUDED.invoice_number, kwh = EXCLUDED.kwh, energy_sek_excl_vat = EXCLUDED.energy_sek_excl_vat, fixed_sek_excl_vat = EXCLUDED.fixed_sek_excl_vat, adjustment_sek_excl_vat = EXCLUDED.adjustment_sek_excl_vat, spot_ore_per_kwh = EXCLUDED.spot_ore_per_kwh, vat_sek = EXCLUDED.vat_sek, total_sek = EXCLUDED.total_sek, note = EXCLUDED.note' + ' RETURNING provider, period_start' };",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-tariff"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "${payload.sql}",
+            "refId": "A"
+          },
+          "payloadMode": "custom"
+        },
+        "updateEnabled": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 'supplier' AS provider, (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') - interval '1 month')::date::text AS period_start,\n  (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') - interval '1 month' + interval '1 month' - interval '1 day')::date::text AS period_end,\n  0 AS adjustment_sek_excl_vat",
+          "refId": "A"
+        }
+      ],
+      "title": "Add or correct an invoice",
+      "type": "volkovlabs-form-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Per calendar month and provider: above zero the provider charged more than calculated.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 2,
+          "unit": "suffix: kr"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Supplier"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Grid owner"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 20,
+        "w": 12,
+        "x": 12,
+        "y": 130
+      },
+      "id": 41,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month,\n  CASE p.provider WHEN 'supplier' THEN 'Supplier' ELSE 'Grid owner' END AS provider, c.total_difference_sek AS v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN (VALUES ('supplier'), ('grid')) AS p(provider)\nLEFT JOIN invoice_comparison c ON c.provider = p.provider\n  AND EXTRACT(year FROM c.month)::text = '$year' AND EXTRACT(month FROM c.month) = g.mm\nORDER BY g.mm, p.provider DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Invoiced minus calculated, incl. VAT, $year",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "provider",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Amounts incl. VAT, except the adjustments. Difference is invoiced minus calculated. Unexplained is the total minus energy, fixed, adjustments and VAT as entered, orange above 1 kr (more than rounding). \u00d6re/kWh is the energy part excl. VAT per kWh; the stated spot is the supplier's own average, ours the monthly average of the spot prices. Each invoice is compared with the calendar month of its period start.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 120
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Invoiced|Adjustments excl. VAT|Calculated|Difference|Unexplained)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kr"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\u00f6re.*"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unexplained"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "from": -1000000000,
+                      "result": {
+                        "color": "#e76624"
+                      },
+                      "to": -1.0000001
+                    },
+                    "type": "range"
+                  },
+                  {
+                    "options": {
+                      "from": -1,
+                      "result": {
+                        "color": "text"
+                      },
+                      "to": 1
+                    },
+                    "type": "range"
+                  },
+                  {
+                    "options": {
+                      "from": 1.0000001,
+                      "result": {
+                        "color": "#e76624"
+                      },
+                      "to": 1000000000
+                    },
+                    "type": "range"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 150
+      },
+      "id": 42,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  to_char(month, 'YYYY-MM') AS \"Month\",\n  CASE provider WHEN 'supplier' THEN 'Supplier' ELSE 'Grid owner' END AS \"Provider\",\n  company AS \"Company\",\n  period_start::text || ' \u2013 ' || period_end::text AS \"Period\",\n  invoice_number AS \"Invoice\",\n  invoiced_total_sek AS \"Invoiced\",\n  adjustment_sek AS \"Adjustments excl. VAT\",\n  calculated_total_sek AS \"Calculated\",\n  total_difference_sek AS \"Difference\",\n  unexplained_sek AS \"Unexplained\",\n  invoiced_energy_ore_per_kwh AS \"Invoiced \u00f6re/kWh\",\n  calculated_energy_ore_per_kwh AS \"Calculated \u00f6re/kWh\",\n  invoiced_spot_ore_per_kwh AS \"Stated spot \u00f6re\",\n  calculated_spot_ore_per_kwh AS \"Our spot \u00f6re\"\nFROM invoice_comparison\nORDER BY month DESC, provider DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Invoices and the calculated costs",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Supplier and grid invoices together, excl. VAT with the VAT as its own part, in the calendar month of the invoice's period start. Fixed fees at the bottom, the parts that follow the market on top. The split comes from the invoice lines read from the PDFs; an invoice entered by hand has none, and shows as its energy, fixed and adjustment in one segment.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "unit": "suffix: kr"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Subscription (abonnemang)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9887ef",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Supplier fees (m\u00e5nadsavgift)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d28e05",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rent vatten"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#00a888",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Grid transfer (el\u00f6verf\u00f6ring)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy tax (energiskatt)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VAT (moms)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#555b66",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unsplit (invoice without lines)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8a8f98",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Corrections and bonus (bonustimmen)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0aac23",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Supplier surcharges (p\u00e5slag, elcertifikat)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Electricity (el)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#338ced",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 159
+      },
+      "id": 43,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH parts AS (\n  SELECT date_trunc('month', i.period_start)::date AS month, l.category AS part, l.amount_sek_excl_vat AS sek\n  FROM invoice_line l JOIN invoice i USING (provider, period_start)\n  UNION ALL\n  SELECT date_trunc('month', period_start)::date, 'vat', vat_sek FROM invoice\n  UNION ALL\n  SELECT date_trunc('month', period_start)::date, 'unsplit',\n    energy_sek_excl_vat + fixed_sek_excl_vat + adjustment_sek_excl_vat\n  FROM invoice i\n  WHERE NOT EXISTS (SELECT FROM invoice_line l WHERE l.provider = i.provider AND l.period_start = i.period_start)\n)\nSELECT to_char(make_date(2000, g.mm, 1), 'Mon') AS month, c.label AS category, sum(p.sek) AS v\nFROM generate_series(1, 12) AS g(mm)\nCROSS JOIN (VALUES\n  (0, 'grid_subscription', 'Subscription (abonnemang)'),\n  (1, 'supplier_fee', 'Supplier fees (m\u00e5nadsavgift)'),\n  (2, 'rent_vatten', 'Rent vatten'),\n  (3, 'grid_transfer', 'Grid transfer (el\u00f6verf\u00f6ring)'),\n  (4, 'energy_tax', 'Energy tax (energiskatt)'),\n  (5, 'vat', 'VAT (moms)'),\n  (6, 'unsplit', 'Unsplit (invoice without lines)'),\n  (7, 'correction', 'Corrections and bonus (bonustimmen)'),\n  (8, 'supplier_surcharge', 'Supplier surcharges (p\u00e5slag, elcertifikat)'),\n  (9, 'electricity', 'Electricity (el)')\n) AS c(position, part, label)\nLEFT JOIN parts p ON p.part = c.part\n  AND EXTRACT(year FROM p.month)::text = '$year' AND EXTRACT(month FROM p.month) = g.mm\nGROUP BY g.mm, c.position, c.label\nORDER BY g.mm, c.position",
+          "refId": "A"
+        }
+      ],
+      "title": "Invoiced costs per month, $year, by category",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "category",
+            "emptyValue": "null",
+            "rowField": "month",
+            "valueField": "v"
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Per invoice month, \u00f6re/kWh excl. VAT: the grid's transfer fee and energy tax over the grid invoice's kWh, the supplier's surcharges (p\u00e5slag, fasta p\u00e5slag, r\u00f6rliga kostnader, elcertifikat) over the supplier invoice's kWh. The spot price is left out, it would flatten the rest. Shows the last 10 years whatever the time picker says; only invoices with stored lines count.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": 3888000000
+          },
+          "decimals": 1,
+          "unit": "suffix: \u00f6re/kWh"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Grid transfer (el\u00f6verf\u00f6ring)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e24d8b",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy tax (energiskatt)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#eb6263",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Supplier surcharges (p\u00e5slag, elcertifikat)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e76624",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 159
+      },
+      "id": 44,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH per_invoice AS (\n  SELECT i.provider, date_trunc('month', i.period_start)::date AS month, i.kwh,\n    sum(l.amount_sek_excl_vat) FILTER (WHERE l.category = 'grid_transfer') AS transfer_sek,\n    sum(l.amount_sek_excl_vat) FILTER (WHERE l.category = 'energy_tax') AS energy_tax_sek,\n    sum(l.amount_sek_excl_vat) FILTER (WHERE l.category = 'supplier_surcharge') AS surcharge_sek\n  FROM invoice i JOIN invoice_line l USING (provider, period_start)\n  GROUP BY i.provider, i.period_start, i.kwh\n)\nSELECT month::timestamp AT TIME ZONE 'Europe/Stockholm' AS time,\n  sum(transfer_sek) / NULLIF(sum(kwh) FILTER (WHERE provider = 'grid'), 0) * 100 AS \"Grid transfer (el\u00f6verf\u00f6ring)\",\n  sum(energy_tax_sek) / NULLIF(sum(kwh) FILTER (WHERE provider = 'grid'), 0) * 100 AS \"Energy tax (energiskatt)\",\n  sum(surcharge_sek) / NULLIF(sum(kwh) FILTER (WHERE provider = 'supplier'), 0) * 100 AS \"Supplier surcharges (p\u00e5slag, elcertifikat)\"\nFROM per_invoice GROUP BY month ORDER BY month",
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "10y",
+      "title": "Rates per kWh over the years",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 169
+      },
+      "id": 45,
+      "panels": [],
+      "title": "Tariffs: a row applies from its date until the next one, so a change never rewrites earlier months",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Prefilled from the latest row, dated the first of next month.",
+      "gridPos": {
+        "h": 13,
+        "w": 12,
+        "x": 0,
+        "y": 170
+      },
+      "id": 46,
+      "options": {
+        "buttonGroup": {
+          "orientation": "left",
+          "size": "md"
+        },
+        "confirmModal": {
+          "body": "These values will be stored:",
+          "cancel": "Cancel",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Field",
+            "newValue": "To save",
+            "oldValue": "Latest row"
+          },
+          "confirm": "Save",
+          "elementDisplayMode": "all",
+          "title": "Save tariff?"
+        },
+        "elements": [
+          {
+            "fieldName": "valid_from",
+            "id": "valid_from",
+            "labelWidth": 24,
+            "queryField": {
+              "label": "A:valid_from",
+              "refId": "A",
+              "value": "valid_from"
+            },
+            "title": "Valid from",
+            "tooltip": "An existing date is corrected, a new one starts a new tariff period.",
+            "type": "date"
+          },
+          {
+            "fieldName": "markup_factor",
+            "id": "markup_factor",
+            "labelWidth": 24,
+            "max": 2,
+            "min": 1,
+            "queryField": {
+              "label": "A:markup_factor",
+              "refId": "A",
+              "value": "markup_factor"
+            },
+            "title": "Spot markup (\u00d7 spot)",
+            "type": "number"
+          },
+          {
+            "fieldName": "fee_ore_per_kwh",
+            "id": "fee_ore_per_kwh",
+            "labelWidth": 24,
+            "max": 100,
+            "min": 0,
+            "queryField": {
+              "label": "A:fee_ore_per_kwh",
+              "refId": "A",
+              "value": "fee_ore_per_kwh"
+            },
+            "title": "Fee (\u00f6re/kWh)",
+            "type": "number"
+          },
+          {
+            "fieldName": "monthly_fee_sek",
+            "id": "monthly_fee_sek",
+            "labelWidth": 24,
+            "max": 1000,
+            "min": 0,
+            "queryField": {
+              "label": "A:monthly_fee_sek",
+              "refId": "A",
+              "value": "monthly_fee_sek"
+            },
+            "title": "Monthly fee (SEK)",
+            "type": "number"
+          },
+          {
+            "fieldName": "vat_factor",
+            "id": "vat_factor",
+            "labelWidth": 24,
+            "max": 2,
+            "min": 1,
+            "queryField": {
+              "label": "A:vat_factor",
+              "refId": "A",
+              "value": "vat_factor"
+            },
+            "title": "VAT factor",
+            "type": "number"
+          },
+          {
+            "fieldName": "spot_pricing",
+            "id": "spot_pricing",
+            "labelWidth": 24,
+            "options": [
+              {
+                "label": "Monthly average",
+                "value": "monthly_average"
+              },
+              {
+                "label": "Hourly",
+                "value": "hourly"
+              }
+            ],
+            "queryField": {
+              "label": "A:spot_pricing",
+              "refId": "A",
+              "value": "spot_pricing"
+            },
+            "title": "Spot price billed",
+            "type": "radio"
+          },
+          {
+            "id": "note",
+            "labelWidth": 24,
+            "title": "Note",
+            "tooltip": "Where the price comes from, e.g. the invoice or the price list.",
+            "type": "string"
+          }
+        ],
+        "initial": {
+          "code": "",
+          "datasource": "electricity-pg",
+          "highlight": true,
+          "highlightColor": "orange",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-pg"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "SELECT (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') + interval '1 month')::date::text AS valid_from, markup_factor, fee_ore_per_kwh, monthly_fee_sek, vat_factor, spot_pricing\nFROM tariff ORDER BY valid_from DESC LIMIT 1",
+            "refId": "A"
+          }
+        },
+        "layout": {
+          "orientation": "horizontal",
+          "padding": 10,
+          "variant": "single"
+        },
+        "reset": {
+          "icon": "process",
+          "text": "Reset",
+          "variant": "secondary"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "saveDefault": {
+          "icon": "save",
+          "text": "Save default",
+          "variant": "hidden"
+        },
+        "submit": {
+          "icon": "save",
+          "text": "Save tariff",
+          "variant": "primary"
+        },
+        "sync": true,
+        "update": {
+          "code": "if (context.panel.response && context.panel.response.state === 'Done') {\n  context.grafana.notifySuccess(['Tariff', 'Saved.']);\n  context.grafana.locationService.reload();\n} else {\n  context.grafana.notifyError(['Tariff', 'Not saved, see the message in the form.']);\n}",
+          "confirm": true,
+          "datasource": "electricity-tariff",
+          "getPayload": "const v = {};\ncontext.panel.elements.forEach((e) => { v[e.id] = e.value; });\nconst fail = (msg) => ({ sql: \"SELECT 'Not saved: \" + msg + \"'::int\" });\nconst dateOf = (value) => {\n  if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n    return value;\n  }\n  const d = new Date(value);\n  if (value == null || value === '' || isNaN(d.getTime())) {\n    return null;\n  }\n  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');\n};\nconst values = [];\n{\n  const date = dateOf(v[\"valid_from\"]);\n  if (date === null) {\n    return fail(\"valid from\" + ' is not a date');\n  }\n  values.push(\"'\" + date + \"'\");\n}\n{\n  const n = Number(v[\"markup_factor\"]);\n  if (v[\"markup_factor\"] == null || String(v[\"markup_factor\"]).trim() === '' || !Number.isFinite(n) || n < 1 || n > 2) {\n    return fail(\"Spot markup (\\u00d7 spot) must be between 1 and 2\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"fee_ore_per_kwh\"]);\n  if (v[\"fee_ore_per_kwh\"] == null || String(v[\"fee_ore_per_kwh\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 100) {\n    return fail(\"Fee (\\u00f6re/kWh) must be between 0 and 100\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"monthly_fee_sek\"]);\n  if (v[\"monthly_fee_sek\"] == null || String(v[\"monthly_fee_sek\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 1000) {\n    return fail(\"Monthly fee (SEK) must be between 0 and 1000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"vat_factor\"]);\n  if (v[\"vat_factor\"] == null || String(v[\"vat_factor\"]).trim() === '' || !Number.isFinite(n) || n < 1 || n > 2) {\n    return fail(\"VAT factor must be between 1 and 2\");\n  }\n  values.push(String(n));\n}\nif (![\"monthly_average\", \"hourly\"].includes(v[\"spot_pricing\"])) {\n  return fail(\"pick how the spot price is billed\");\n}\nvalues.push(\"'\" + v[\"spot_pricing\"] + \"'\");\n{\n  const hex = Array.from(new TextEncoder().encode(v[\"note\"] || ''), (b) => b.toString(16).padStart(2, '0')).join('');\n  values.push(hex ? \"convert_from(decode('\" + hex + \"', 'hex'), 'UTF8')\" : 'NULL');\n}\nreturn { sql: 'INSERT INTO tariff (valid_from, markup_factor, fee_ore_per_kwh, monthly_fee_sek, vat_factor, spot_pricing, note) VALUES (' + values.join(', ') + ') ON CONFLICT (valid_from) DO UPDATE SET '\n  + 'markup_factor = EXCLUDED.markup_factor, fee_ore_per_kwh = EXCLUDED.fee_ore_per_kwh, monthly_fee_sek = EXCLUDED.monthly_fee_sek, vat_factor = EXCLUDED.vat_factor, spot_pricing = EXCLUDED.spot_pricing, note = EXCLUDED.note' + ' RETURNING valid_from' };",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-tariff"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "${payload.sql}",
+            "refId": "A"
+          },
+          "payloadMode": "custom"
+        },
+        "updateEnabled": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') + interval '1 month')::date::text AS valid_from, markup_factor, fee_ore_per_kwh, monthly_fee_sek, vat_factor, spot_pricing\nFROM tariff ORDER BY valid_from DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Supplier tariff",
+      "type": "volkovlabs-form-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "description": "Prefilled from the latest row, dated the first of next month.",
+      "gridPos": {
+        "h": 13,
+        "w": 12,
+        "x": 12,
+        "y": 170
+      },
+      "id": 47,
+      "options": {
+        "buttonGroup": {
+          "orientation": "left",
+          "size": "md"
+        },
+        "confirmModal": {
+          "body": "These values will be stored:",
+          "cancel": "Cancel",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Field",
+            "newValue": "To save",
+            "oldValue": "Latest row"
+          },
+          "confirm": "Save",
+          "elementDisplayMode": "all",
+          "title": "Save tariff?"
+        },
+        "elements": [
+          {
+            "fieldName": "valid_from",
+            "id": "valid_from",
+            "labelWidth": 24,
+            "queryField": {
+              "label": "A:valid_from",
+              "refId": "A",
+              "value": "valid_from"
+            },
+            "title": "Valid from",
+            "tooltip": "An existing date is corrected, a new one starts a new tariff period.",
+            "type": "date"
+          },
+          {
+            "fieldName": "annual_fee_sek",
+            "id": "annual_fee_sek",
+            "labelWidth": 24,
+            "max": 50000,
+            "min": 0,
+            "queryField": {
+              "label": "A:annual_fee_sek",
+              "refId": "A",
+              "value": "annual_fee_sek"
+            },
+            "title": "Annual fee (SEK)",
+            "type": "number"
+          },
+          {
+            "fieldName": "transfer_ore_per_kwh",
+            "id": "transfer_ore_per_kwh",
+            "labelWidth": 24,
+            "max": 200,
+            "min": 0,
+            "queryField": {
+              "label": "A:transfer_ore_per_kwh",
+              "refId": "A",
+              "value": "transfer_ore_per_kwh"
+            },
+            "title": "Transfer (\u00f6re/kWh)",
+            "type": "number"
+          },
+          {
+            "fieldName": "energy_tax_ore_per_kwh",
+            "id": "energy_tax_ore_per_kwh",
+            "labelWidth": 24,
+            "max": 200,
+            "min": 0,
+            "queryField": {
+              "label": "A:energy_tax_ore_per_kwh",
+              "refId": "A",
+              "value": "energy_tax_ore_per_kwh"
+            },
+            "title": "Energy tax (\u00f6re/kWh)",
+            "type": "number"
+          },
+          {
+            "fieldName": "vat_factor",
+            "id": "vat_factor",
+            "labelWidth": 24,
+            "max": 2,
+            "min": 1,
+            "queryField": {
+              "label": "A:vat_factor",
+              "refId": "A",
+              "value": "vat_factor"
+            },
+            "title": "VAT factor",
+            "type": "number"
+          },
+          {
+            "id": "note",
+            "labelWidth": 24,
+            "title": "Note",
+            "tooltip": "Where the price comes from, e.g. the invoice or the price list.",
+            "type": "string"
+          }
+        ],
+        "initial": {
+          "code": "",
+          "datasource": "electricity-pg",
+          "highlight": true,
+          "highlightColor": "orange",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-pg"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "SELECT (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') + interval '1 month')::date::text AS valid_from, annual_fee_sek, transfer_ore_per_kwh, energy_tax_ore_per_kwh, vat_factor\nFROM grid_tariff ORDER BY valid_from DESC LIMIT 1",
+            "refId": "A"
+          }
+        },
+        "layout": {
+          "orientation": "horizontal",
+          "padding": 10,
+          "variant": "single"
+        },
+        "reset": {
+          "icon": "process",
+          "text": "Reset",
+          "variant": "secondary"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "saveDefault": {
+          "icon": "save",
+          "text": "Save default",
+          "variant": "hidden"
+        },
+        "submit": {
+          "icon": "save",
+          "text": "Save tariff",
+          "variant": "primary"
+        },
+        "sync": true,
+        "update": {
+          "code": "if (context.panel.response && context.panel.response.state === 'Done') {\n  context.grafana.notifySuccess(['Tariff', 'Saved.']);\n  context.grafana.locationService.reload();\n} else {\n  context.grafana.notifyError(['Tariff', 'Not saved, see the message in the form.']);\n}",
+          "confirm": true,
+          "datasource": "electricity-tariff",
+          "getPayload": "const v = {};\ncontext.panel.elements.forEach((e) => { v[e.id] = e.value; });\nconst fail = (msg) => ({ sql: \"SELECT 'Not saved: \" + msg + \"'::int\" });\nconst dateOf = (value) => {\n  if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n    return value;\n  }\n  const d = new Date(value);\n  if (value == null || value === '' || isNaN(d.getTime())) {\n    return null;\n  }\n  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');\n};\nconst values = [];\n{\n  const date = dateOf(v[\"valid_from\"]);\n  if (date === null) {\n    return fail(\"valid from\" + ' is not a date');\n  }\n  values.push(\"'\" + date + \"'\");\n}\n{\n  const n = Number(v[\"annual_fee_sek\"]);\n  if (v[\"annual_fee_sek\"] == null || String(v[\"annual_fee_sek\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 50000) {\n    return fail(\"Annual fee (SEK) must be between 0 and 50000\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"transfer_ore_per_kwh\"]);\n  if (v[\"transfer_ore_per_kwh\"] == null || String(v[\"transfer_ore_per_kwh\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 200) {\n    return fail(\"Transfer (\\u00f6re/kWh) must be between 0 and 200\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"energy_tax_ore_per_kwh\"]);\n  if (v[\"energy_tax_ore_per_kwh\"] == null || String(v[\"energy_tax_ore_per_kwh\"]).trim() === '' || !Number.isFinite(n) || n < 0 || n > 200) {\n    return fail(\"Energy tax (\\u00f6re/kWh) must be between 0 and 200\");\n  }\n  values.push(String(n));\n}\n{\n  const n = Number(v[\"vat_factor\"]);\n  if (v[\"vat_factor\"] == null || String(v[\"vat_factor\"]).trim() === '' || !Number.isFinite(n) || n < 1 || n > 2) {\n    return fail(\"VAT factor must be between 1 and 2\");\n  }\n  values.push(String(n));\n}\n{\n  const hex = Array.from(new TextEncoder().encode(v[\"note\"] || ''), (b) => b.toString(16).padStart(2, '0')).join('');\n  values.push(hex ? \"convert_from(decode('\" + hex + \"', 'hex'), 'UTF8')\" : 'NULL');\n}\nreturn { sql: 'INSERT INTO grid_tariff (valid_from, annual_fee_sek, transfer_ore_per_kwh, energy_tax_ore_per_kwh, vat_factor, note) VALUES (' + values.join(', ') + ') ON CONFLICT (valid_from) DO UPDATE SET '\n  + 'annual_fee_sek = EXCLUDED.annual_fee_sek, transfer_ore_per_kwh = EXCLUDED.transfer_ore_per_kwh, energy_tax_ore_per_kwh = EXCLUDED.energy_tax_ore_per_kwh, vat_factor = EXCLUDED.vat_factor, note = EXCLUDED.note' + ' RETURNING valid_from' };",
+          "method": "datasource",
+          "payload": {
+            "datasource": {
+              "type": "grafana-postgresql-datasource",
+              "uid": "electricity-tariff"
+            },
+            "editorMode": "code",
+            "format": "table",
+            "rawQuery": true,
+            "rawSql": "${payload.sql}",
+            "refId": "A"
+          },
+          "payloadMode": "custom"
+        },
+        "updateEnabled": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (date_trunc('month', now() AT TIME ZONE 'Europe/Stockholm') + interval '1 month')::date::text AS valid_from, annual_fee_sek, transfer_ore_per_kwh, energy_tax_ore_per_kwh, vat_factor\nFROM grid_tariff ORDER BY valid_from DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Grid tariff (Vattenfall)",
+      "type": "volkovlabs-form-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 70
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 183
+      },
+      "id": 48,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT valid_from::text AS \"Valid from\",\n  CASE spot_pricing WHEN 'hourly' THEN 'Hourly' ELSE 'Monthly average' END AS \"Spot billed\",\n  markup_factor AS \"Markup\", fee_ore_per_kwh AS \"Fee \u00f6re/kWh\", monthly_fee_sek AS \"Monthly fee SEK\",\n  vat_factor AS \"VAT\", note AS \"Note\", to_char(changed_at AT TIME ZONE 'Europe/Stockholm', 'YYYY-MM-DD HH24:MI') AS \"Changed\"\nFROM tariff ORDER BY valid_from DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Supplier tariff history",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "electricity-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 70
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 183
+      },
+      "id": 49,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "electricity-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT valid_from::text AS \"Valid from\", annual_fee_sek AS \"Annual fee SEK\",\n  transfer_ore_per_kwh AS \"Transfer \u00f6re/kWh\", energy_tax_ore_per_kwh AS \"Energy tax \u00f6re/kWh\",\n  vat_factor AS \"VAT\", note AS \"Note\", to_char(changed_at AT TIME ZONE 'Europe/Stockholm', 'YYYY-MM-DD HH24:MI') AS \"Changed\"\nFROM grid_tariff ORDER BY valid_from DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Grid tariff history",
+      "type": "table"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": [
+    "electricity"
+  ],
+  "templating": {
+    "list": [
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "electricity-pg"
+        },
+        "definition": "SELECT DISTINCT year::text FROM daily_consumption ORDER BY 1 DESC",
+        "includeAll": false,
+        "label": "Year",
+        "multi": false,
+        "name": "year",
+        "query": "SELECT DISTINCT year::text FROM daily_consumption ORDER BY 1 DESC",
+        "refresh": 1,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": [
+            "2026",
+            "2025"
+          ],
+          "value": [
+            "2026",
+            "2025"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "electricity-pg"
+        },
+        "definition": "SELECT DISTINCT year::text FROM daily_consumption ORDER BY 1 DESC",
+        "includeAll": false,
+        "label": "Compare",
+        "multi": true,
+        "name": "compare",
+        "query": "SELECT DISTINCT year::text FROM daily_consumption ORDER BY 1 DESC",
+        "refresh": 1,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "Billed (contract)",
+          "value": "billed"
+        },
+        "label": "Pricing",
+        "name": "pricing",
+        "query": "Billed (contract) : billed,Monthly average : monthly_avg,Hourly prices : hourly",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "130",
+          "value": "130"
+        },
+        "label": "Fixed price \u00f6re/kWh incl. VAT",
+        "name": "fixed",
+        "query": "130",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "SE3",
+          "value": "SE3"
+        },
+        "hide": 2,
+        "label": "Price area",
+        "name": "area",
+        "query": "SE3",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1M/M",
+    "to": "now-1M/M"
+  },
+  "timezone": "Europe/Stockholm",
+  "title": "Electricity",
+  "uid": "electricity-overview"
+}

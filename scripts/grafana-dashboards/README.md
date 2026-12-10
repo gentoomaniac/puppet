@@ -1,0 +1,24 @@
+# grafana-dashboards
+
+Backup of the dashboards on https://grafana.srv.gentoomaniac.net (`dashboards/<uid>.json`, one
+file per dashboard) and a small CLI to refresh and publish them. Grafana keeps the dashboards in
+its own database; these files are a copy for restores and diffs, not provisioning.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -e scripts/grafana-dashboards
+.venv/bin/grafana-dashboards export          # refresh dashboards/ from Grafana, then commit
+.venv/bin/grafana-dashboards build-backups   # regenerate dashboards/backups.json
+.venv/bin/grafana-dashboards push scripts/grafana-dashboards/dashboards/backups.json
+```
+
+The token is a Grafana service-account token with the Editor role, from `$GRAFANA_TOKEN` or
+`~/.grafana_sa`. `export` drops `id`, `version` and `iteration`, so diffs only show real changes.
+It overwrites every file with what Grafana holds (`backups.json` too) and never deletes files of
+dashboards that were removed in Grafana; delete those by hand.
+
+The Backups dashboard (`backups_dashboard.py`) is built in code: it shows the metrics of
+`modules/backup` per host and service (status table, time since the last success with a 26h line,
+archive size, durations per phase, upload bytes, run results over time, the timers' exit status).
+Change the code, run `build-backups`, then `push`. The repo is public: check an export for
+secrets before committing it.

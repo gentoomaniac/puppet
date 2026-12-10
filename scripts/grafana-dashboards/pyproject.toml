@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grafana-dashboards"
+version = "1.0.0"
+description = "Back up and publish the Grafana dashboards"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+grafana-dashboards = "grafana_dashboards:main"
+
+[tool.setuptools]
+py-modules = ["grafana_dashboards", "backups_dashboard"]
