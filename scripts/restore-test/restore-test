@@ -54,7 +54,16 @@ work=
 cleanup() {
   podman rm -f "$container" >/dev/null 2>&1 || true
   if [[ -z $work ]]; then return; fi
-  if $keep; then echo "Kept the restored data in $work (plain text, delete it when done)"; else rm -rf -- "$work"; fi
+  if $keep; then
+    echo "Kept the restored data in $work (plain text, delete it when done)"
+    return
+  fi
+  # Containers leave sub-uid owned files that only podman unshare can delete;
+  # plain rm still removes the rest if that fails. The data is plain text.
+  podman unshare rm -rf -- "$work" 2>/dev/null || rm -rf -- "$work" 2>/dev/null || true
+  if [[ -e $work ]]; then
+    echo "WARNING: could not delete $work (plain-text restored data): podman unshare rm -rf -- $work" >&2
+  fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT

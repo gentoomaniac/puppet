@@ -10,7 +10,7 @@ scripts/restore-test/restore-test [--job JOB] [--keep] PATH
 `PATH` is a downloaded archive (`*.tar.zst.age`) or a directory you unpacked yourself.
 
 Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault), sqlite3 and curl
-(vaultwarden).
+(vaultwarden), openssl, jq and curl (palworld, palworld_friendzone).
 
 - The job comes from `--job`, else from the name: `[<host>_<job>_]<job>-<timestamp>[.tar.zst.age]`
   (the Cloud Console adds the `<host>_<job>_` prefix). It is the longest job with a file in `jobs/`
@@ -32,6 +32,14 @@ Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault),
 |---|---|---|
 | `vault` | the server starts on the restored storage; you enter an unseal key (hidden prompt), PASS if it is unsealed. Then you may enter a token (hidden, Enter skips) to list `puppet/common` | `http://127.0.0.1:18200` |
 | `vaultwarden` | `PRAGMA integrity_check` is `ok`, user and cipher counts are shown, PASS if `/alive` answers | `http://127.0.0.1:18080` |
+| `palworld`, `palworld_friendzone` | the server image starts on the restored `Pal/Saved`, PASS if its REST API reports the world id of the backup and `Level.sav` is unchanged (a server that finds no world makes a new one under the same id). The admin password is a throwaway, printed at the end | game `127.0.0.1:18211/udp` (Join Multiplayer Game, no password), API `http://127.0.0.1:18212/v1/api/info` |
+
+The Palworld jobs keep the game server (5 GB, downloaded by the image through steamcmd on the first
+start, which takes a few minutes) in `~/.cache/restore-test/palworld-server` (`PALWORLD_SERVER_CACHE`
+overrides). It is not deleted after a run, so later runs start in under a minute. Delete it with
+`podman unshare rm -rf` to free the space (the next run downloads it again). Only the restored
+`Pal/Saved` is mounted over it. The container's files belong to a sub-uid, so restore-test deletes
+the restored data with `podman unshare rm -rf` (this holds for every job).
 
 ## Adding a service
 
