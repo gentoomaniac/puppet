@@ -1,5 +1,6 @@
 ---
 classes:
+  - backup
   - docker::run_instance
 
 resources:
@@ -8,6 +9,37 @@ resources:
       ensure: present
     "/srv/palworld_friendzone":
       ensure: present
+
+# nightly encrypted full backups of the worlds
+# write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
+# (common/secret_backup_gcs_key)
+backup::gcs_bucket: gentoomaniac-service-backups
+backup::jobs:
+  palworld:
+    subvolume: /srv/palworld
+    include:
+      - Pal/Saved/SaveGames
+      # names the world to load; unlike PalWorldSettings.ini it is not regenerated from the env
+      - Pal/Saved/Config/LinuxServer/GameUserSettings.ini
+    # Palworld's own rotating world backups, the nightly archive replaces them
+    exclude: ["Pal/Saved/SaveGames/*/*/backup"]
+    required: ["Pal/Saved/SaveGames/*/*/Level.sav"]
+    # rest-cli uses the admin password from the container's environment, so it stays
+    # off the command line. A stopped container has nothing to flush, but a running
+    # server that can't save fails the job: stale data must show up in the metrics.
+    pre_command: >-
+      if [ "$(docker inspect -f '{{.State.Running}}' palworld)" = true ]; then
+      docker exec palworld rest-cli save; fi
+  palworld_friendzone:
+    subvolume: /srv/palworld_friendzone
+    include:
+      - Pal/Saved/SaveGames
+      - Pal/Saved/Config/LinuxServer/GameUserSettings.ini
+    exclude: ["Pal/Saved/SaveGames/*/*/backup"]
+    required: ["Pal/Saved/SaveGames/*/*/Level.sav"]
+    pre_command: >-
+      if [ "$(docker inspect -f '{{.State.Running}}' palworld_friendzone)" = true ]; then
+      docker exec palworld_friendzone rest-cli save; fi
 
 docker::docker_users:
   - marco
