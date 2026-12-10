@@ -104,6 +104,29 @@ Restore: download the `.tar.zst.age` file (and check it with `sha256sum -c`), th
 age -d -i key.txt job-20261209T020000Z.tar.zst.age | zstd -d | tar x -C /restore/target
 ```
 
+## DNS zone data
+
+The `coredns` module (role coredns) checks out the zone repo (`dnsdata`) with vcsrepo on every
+Puppet run; a new commit restarts the container, which is when it starts serving the new zones.
+`/usr/local/bin/dnsdata-metrics` writes `dnsdata.prom` to the node-exporter textfile directory
+right after the checkout changes and every 5 minutes (timer `dnsdata-metrics`). Every metric
+carries `host`. The Grafana dashboard "DNS zones" (`scripts/grafana-dashboards`) shows them.
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `dnsdata_commit_info` | `commit`, `branch` | checked out commit, value 1 |
+| `dnsdata_commit_timestamp_seconds` | | commit time of HEAD |
+| `dnsdata_rollout_timestamp_seconds` | | when HEAD last changed on this host (state in `/var/lib/dnsdata-metrics`; first run: mtime of the checkout's `.git/index`) |
+| `dnsdata_last_fetch_timestamp_seconds` | | mtime of `.git/FETCH_HEAD`, touched by every vcsrepo `git fetch` |
+| `dnsdata_zone_last_change_timestamp_seconds` | `zone` | commit time of the last commit touching the zone file |
+| `dnsdata_zone_records` | `zone` | data lines minus directives and the SOA statement (approximate) |
+| `dnsdata_zone_serial` | `zone` | SOA serial (not bumped on changes) |
+| `dnsdata_zone_file_bytes` | `zone` | size of the zone file |
+| `dnsdata_metrics_last_run_timestamp_seconds` | | last run of the script |
+
+A host serves the new zones once CoreDNS has restarted after the rollout:
+`process_start_time_seconds{job="coredns"} >= dnsdata_rollout_timestamp_seconds`.
+
 ## Scripts
 
 Helper scripts for the homelab that don't run on the hosts live in `scripts/`, one folder each.

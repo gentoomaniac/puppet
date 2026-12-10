@@ -39,6 +39,43 @@ class coredns (
     notify   => Docker::Run['coredns'],
   }
 
+  # Metrics about the checkout (commit, rollout time, zones) for node-exporter. The exec right
+  # after a change records the rollout before the container restarts; the timer keeps the fetch
+  # and run timestamps fresh. A failing script must never fail the checkout or the container,
+  # hence `|| true` and no ordering from the timer. If the exec fails, the timer notices the
+  # new commit only after the restart, and the dashboard shows "not served" until the next one.
+  include textfile_metrics
+  $metrics_script = '/usr/local/bin/dnsdata-metrics'
+
+  file { $metrics_script:
+    ensure => file,
+    mode   => '0755',
+    source => 'puppet:///modules/coredns/dnsdata-metrics.rb',
+  }
+
+  file { '/var/lib/dnsdata-metrics':
+    ensure => directory,
+    mode   => '0755',
+  }
+
+  exec { 'dnsdata metrics after rollout':
+    command     => "${metrics_script} || true",
+    provider    => shell,
+    path        => ['/usr/local/bin', '/usr/bin', '/bin'],
+    refreshonly => true,
+    subscribe   => Vcsrepo[$dnsdata],
+    before      => Docker::Run['coredns'],
+    require     => [File[$metrics_script], File['/var/lib/dnsdata-metrics'], Class['textfile_metrics']],
+  }
+
+  timer { 'dnsdata-metrics':
+    description        => 'Export dnsdata checkout metrics',
+    command            => $metrics_script,
+    on_boot_sec        => '1min',
+    on_unit_active_sec => '5min',
+    require            => [File[$metrics_script], File['/var/lib/dnsdata-metrics']],
+  }
+
   container_metrics::expected { 'coredns': }
 
   docker::run { 'coredns':
