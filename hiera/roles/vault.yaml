@@ -87,13 +87,19 @@ resources:
         - File[/srv/vault/secret.json]
         - Package[jq]
 
-# nightly encrypted full backup; secret.json (the unseal key) stays out on purpose,
+# nightly encrypted full backups; for vault, secret.json (the unseal key) stays out on purpose,
 # it must never sit next to the data it unseals
 backup::jobs:
   vault:
     subvolume: /srv/vault
     include: [data, conf]
     required: [data/core/_keyring]
+  # the btrfs snapshot is crash-consistent, which SQLite recovers from like a power cut
+  vaultwarden:
+    subvolume: /srv/vaultwarden
+    include: [data]
+    exclude: [data/icon_cache]
+    required: [data/db.sqlite3]
 
 docker::docker_users:
   - marco
