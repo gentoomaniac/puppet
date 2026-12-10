@@ -82,6 +82,9 @@ resources:
       group: 33
       require: Btrfs::Subvolume[/srv/roundcube]
 
+# Forgejo runs here: if it is down, this host still gets its Puppet code from GitHub
+hostbase::puppet_cron::repo_url: https://github.com/gentoomaniac/puppet.git
+
 docker::docker_users:
   - marco
 

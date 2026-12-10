@@ -3,7 +3,13 @@
 # After each run, puppet-metrics exports Puppet's run summary (durations,
 # resources changed/failed, events), /etc/puppet_branch and the applied commit
 # to node-exporter.
-class hostbase::puppet_cron {
+#
+# @param repo_url The puppet repo run-puppet clones on every run. Forgejo by default;
+#   GitHub gets the same pushes and is the fallback (the dev host, which runs Forgejo,
+#   uses it, so it can still repair Forgejo when Forgejo is down).
+class hostbase::puppet_cron (
+  Stdlib::HTTPUrl $repo_url = 'https://git.srv.gentoomaniac.net/marco/puppet.git',
+) {
   require hostbase::puppet
   include textfile_metrics
 
@@ -26,7 +32,7 @@ class hostbase::puppet_cron {
   timer { 'run-puppet':
     description    => 'Execute run-puppet',
     # run-puppet >= 0.1.9 defaults to our otel endpoint and /usr/bin/puppet
-    command        => '/usr/bin/run-puppet',
+    command        => "/usr/bin/run-puppet --remote-repo-url ${repo_url}",
     on_calendar    => '*:0/30',
     # `-`: a metrics failure doesn't mark the run failed
     exec_stop_post => ["-/usr/local/bin/puppet-metrics ${summary} ${metrics_file} ${repo}"],
