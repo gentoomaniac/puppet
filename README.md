@@ -27,10 +27,8 @@ The `backup` module makes full, encrypted backups of btrfs subvolumes. Every run
 one self-contained archive (`tar | zstd | age`) to the outbox `/var/backups/outbox/<host>/<job>/`
 (kept 3 days) next to a `.sha256` and a `.json` manifest, and uploads all three to a write-once
 GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes from the Vault key
-`secret_backup_sa`). Hosts only hold the age *public* keys. Metrics:
-`backup_last_success_timestamp_seconds`, `backup_size_bytes`, `backup_files` and
-`backup_gcs_upload_success`, each with a `job` label, plus the exit status of the `backup-<job>`
-timer. The vault role uses it (jobs `vault` and `vaultwarden`, bucket `gentoomaniac-service-backups`).
+`secret_backup_sa`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
+`vaultwarden`, bucket `gentoomaniac-service-backups`). Metrics are listed below.
 
 ```yaml
 backup::age_recipients:
@@ -67,6 +65,38 @@ command line. The service account needs only `roles/storage.objectCreator`: noth
 listed, and the locked retention policy prevents delete and overwrite. An upload is not retried,
 as the object may exist after a failed attempt. The upload is untested against the real bucket:
 try it once.
+
+Metrics are textfile metrics with the labels `host` (short hostname, as in the object name) and
+`service` (the job name; not `job`, which the scrape renames to `exported_job`), plus the exit
+status of the `backup-<job>` timer. A job writes two files, each replaced atomically:
+`backup_run_<job>.prom` with the last run, whatever its outcome, and `backup_success_<job>.prom`,
+which only a successful run touches. A run that finds the job's lock taken exits non-zero and
+writes no metrics, so it can't overwrite those of the run that holds the lock.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `backup_last_run_timestamp_seconds` | | every run, failures too |
+| `backup_last_run_success` | | 1 or 0, every run |
+| `backup_duration_seconds` | `phase` | `total`, `snapshot` (pre_command, snapshot), `archive` (required check, tar, zstd, age, publish) and `upload`; a failed run has the phases it reached |
+| `backup_upload_success` | `target="gcs"` | 1 or 0, only with a bucket and once the upload began |
+| `backup_upload_bytes` | `target="gcs"` | bytes uploaded in the last run; after a failure only the files that arrived |
+| `backup_last_failure_info` | `step` | 1 if the last run failed, absent after a success; `step` is `pre_command`, `snapshot`, `required`, `archive`, `publish`, `upload` or `post_command` |
+| `backup_last_success_timestamp_seconds` | | last successful run |
+| `backup_size_bytes`, `backup_files` | | size and file count of the last successful archive |
+| `backup_last_archive_info` | `file`, `bucket` | 1; the archive of the last successful run |
+
+All metrics carry `host` and `service`, so they aggregate per host without touching `instance`.
+`file` and `bucket` are only on the info metric, as `file` changes every run; join it on when needed:
+`backup_size_bytes * on (host, service) group_left (file) backup_last_archive_info`.
+
+An alert for a job without a success in 26 hours:
+
+```yaml
+- alert: BackupMissing
+  expr: time() - backup_last_success_timestamp_seconds > 26 * 3600   # per host and service
+  annotations:
+    summary: "No successful backup of {{ $labels.service }} on {{ $labels.host }} for 26h"
+```
 
 Restore: download the `.tar.zst.age` file (and check it with `sha256sum -c`), then
 
