@@ -499,7 +499,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "dnsdata_zone_records",
+          "expr": "max by (host, zone) (dnsdata_zone_records)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -510,7 +510,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "dnsdata_zone_serial",
+          "expr": "max by (host, zone) (dnsdata_zone_serial)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -521,7 +521,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "time() - dnsdata_zone_last_change_timestamp_seconds",
+          "expr": "max by (host, zone) (time() - dnsdata_zone_last_change_timestamp_seconds)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -532,7 +532,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "dnsdata_zone_file_bytes",
+          "expr": "max by (host, zone) (dnsdata_zone_file_bytes)",
           "format": "table",
           "instant": true,
           "range": false,

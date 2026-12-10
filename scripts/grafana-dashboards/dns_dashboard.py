@@ -57,11 +57,13 @@ def build():
              desc="Time since dnsdata-metrics last ran (timer every 5 min); red means every value above is stale"),
     ]
 
+    # The merge joins rows on equal label columns; max by (host, zone) drops __name__, which would
+    # otherwise split each zone into one row per query.
     table_targets = [
-        {"expr": "dnsdata_zone_records", "format": "table", "instant": True, "range": False},
-        {"expr": "dnsdata_zone_serial", "format": "table", "instant": True, "range": False},
-        {"expr": "time() - dnsdata_zone_last_change_timestamp_seconds", "format": "table", "instant": True, "range": False},
-        {"expr": "dnsdata_zone_file_bytes", "format": "table", "instant": True, "range": False},
+        {"expr": "max by (host, zone) (dnsdata_zone_records)", "format": "table", "instant": True, "range": False},
+        {"expr": "max by (host, zone) (dnsdata_zone_serial)", "format": "table", "instant": True, "range": False},
+        {"expr": "max by (host, zone) (time() - dnsdata_zone_last_change_timestamp_seconds)", "format": "table", "instant": True, "range": False},
+        {"expr": "max by (host, zone) (dnsdata_zone_file_bytes)", "format": "table", "instant": True, "range": False},
     ]
 
     def override(name, props):

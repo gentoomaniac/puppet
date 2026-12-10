@@ -418,7 +418,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_last_run_success{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service) (backup_last_run_success{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -429,7 +429,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "time() - backup_last_success_timestamp_seconds{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service) (time() - backup_last_success_timestamp_seconds{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -440,7 +440,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_size_bytes{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service) (backup_size_bytes{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -451,7 +451,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_files{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service) (backup_files{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -462,7 +462,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_upload_success{host=~\"$host\",service=~\"$service\",target=\"gcs\"}",
+          "expr": "max by (host, service) (backup_upload_success{host=~\"$host\",service=~\"$service\",target=\"gcs\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -473,7 +473,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_duration_seconds{host=~\"$host\",service=~\"$service\",phase=\"total\"}",
+          "expr": "max by (host, service) (backup_duration_seconds{host=~\"$host\",service=~\"$service\",phase=\"total\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -484,7 +484,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_last_archive_info{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service, file) (backup_last_archive_info{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -495,7 +495,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "backup_last_failure_info{host=~\"$host\",service=~\"$service\"}",
+          "expr": "max by (host, service, step) (backup_last_failure_info{host=~\"$host\",service=~\"$service\"})",
           "format": "table",
           "instant": true,
           "range": false,

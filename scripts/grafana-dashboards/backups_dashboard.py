@@ -42,15 +42,20 @@ def build():
         stat("Size of latest archives", 18, f"sum(backup_size_bytes{LABEL_FILTER})", unit="bytes"),
     ]
 
+    # The merge below joins rows on equal label columns, so every query keeps only (host, service) and at
+    # most one label of its own; __name__ or job-specific labels would split a service over several rows.
+    def row(expr, extra=""):
+        return {"expr": f"max by (host, service{extra}) ({expr})", "format": "table", "instant": True, "range": False}
+
     table_targets = [
-        {"expr": f"backup_last_run_success{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
-        {"expr": f"time() - backup_last_success_timestamp_seconds{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
-        {"expr": f"backup_size_bytes{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
-        {"expr": f"backup_files{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
-        {"expr": "backup_upload_success" + GCS, "format": "table", "instant": True, "range": False},
-        {"expr": "backup_duration_seconds" + TOTAL, "format": "table", "instant": True, "range": False},
-        {"expr": f"backup_last_archive_info{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
-        {"expr": f"backup_last_failure_info{LABEL_FILTER}", "format": "table", "instant": True, "range": False},
+        row(f"backup_last_run_success{LABEL_FILTER}"),
+        row(f"time() - backup_last_success_timestamp_seconds{LABEL_FILTER}"),
+        row(f"backup_size_bytes{LABEL_FILTER}"),
+        row(f"backup_files{LABEL_FILTER}"),
+        row("backup_upload_success" + GCS),
+        row("backup_duration_seconds" + TOTAL),
+        row(f"backup_last_archive_info{LABEL_FILTER}", ", file"),
+        row(f"backup_last_failure_info{LABEL_FILTER}", ", step"),
     ]
     def override(name, props):
         return {"matcher": {"id": "byName", "options": name}, "properties": props}
