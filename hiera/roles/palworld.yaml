@@ -57,6 +57,9 @@ docker::run_instance::instance:
       - REST_API_ENABLED=true
       - REST_API_PORT=8212
       - TZ=UTC
+      # the image's daily backups in /palworld/backups; GCS keeps the long-term copies
+      - DELETE_OLD_BACKUPS=true
+      - OLD_BACKUP_DAYS=30
       - ADMIN_PASSWORD=%{lookup('secret_palworld_admin')}
       - COMMUNITY=true
       - SERVER_NAME=Our private Palworld server
@@ -89,6 +92,9 @@ docker::run_instance::instance:
       - REST_API_ENABLED=true
       - REST_API_PORT=9212
       - TZ=UTC
+      # the image's daily backups in /palworld/backups; GCS keeps the long-term copies
+      - DELETE_OLD_BACKUPS=true
+      - OLD_BACKUP_DAYS=30
       - ADMIN_PASSWORD=%{lookup('secret_palworld_admin')}
       - COMMUNITY=true
       - SERVER_NAME=Schweden Friendzone
