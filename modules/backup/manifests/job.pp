@@ -79,7 +79,6 @@ define backup::job (
         textfile_directory => $textfile_metrics::directory,
         gcs_bucket         => $bucket,
         gcs_key_file       => $backup::gcs_key_file,
-        cloud_sdk_image    => $backup::cloud_sdk_image,
       })),
       require   => File[$backup::config_dir],
     }
@@ -92,7 +91,7 @@ define backup::job (
       require              => [
         Package['age', 'zstd', 'btrfs-progs'],
         File[$config_file, '/usr/local/bin/backup-run', $backup::outbox, $backup::staging],
-        $bucket.empty ? { true => [], default => [File[$backup::gcs_key_file], Class['docker']] },
+        $bucket.empty ? { true => [], default => File[$backup::gcs_key_file] },
       ],
     }
   } else {

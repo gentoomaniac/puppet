@@ -24,7 +24,6 @@
 # @param on_calendar Default OnCalendar of the jobs.
 # @param randomized_delay_sec Default RandomizedDelaySec of the jobs.
 # @param retention_days Default retention (recorded in the manifest, enforced by the bucket).
-# @param cloud_sdk_image Image whose `gcloud storage cp` does the upload.
 class backup (
   Hash[String[1], Hash] $jobs = {},
   Array[String[1]] $age_recipients = [],
@@ -35,7 +34,6 @@ class backup (
   String[1] $on_calendar = '*-*-* 02:00:00',
   String[1] $randomized_delay_sec = '2h',
   Integer[1] $retention_days = 90,
-  String[1] $cloud_sdk_image = 'google/cloud-sdk:595.0.0-alpine',
 ) {
   include textfile_metrics
 

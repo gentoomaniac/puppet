@@ -15,7 +15,6 @@
       Stdlib::Absolutepath $textfile_directory,
       String $gcs_bucket,
       Stdlib::Absolutepath $gcs_key_file,
-      String $cloud_sdk_image,
 | -%>
 # MANAGED BY PUPPET, sourced by /usr/local/bin/backup-run
 HOST=<%= shell_escape($host) %>
@@ -35,4 +34,3 @@ OUTBOX_KEEP_DAYS=<%= $outbox_keep_days %>
 TEXTFILE_DIR=<%= shell_escape($textfile_directory) %>
 GCS_BUCKET=<%= shell_escape($gcs_bucket) %>
 GCS_KEY_FILE=<%= shell_escape($gcs_key_file) %>
-CLOUD_SDK_IMAGE=<%= shell_escape($cloud_sdk_image) %>

@@ -59,11 +59,14 @@ root-only and not shown in diffs because they may contain secrets, but a secret 
 arguments (`curl -u user:pass`) is visible in `ps` while it runs: keep credentials in a root-only
 file instead (`curl --config`, `--netrc-file`).
 
-The GCS upload copies each file to its full object name with `--if-generation-match=0` from
-`google/cloud-sdk:595.0.0-alpine`. The service account gets `roles/storage.objectCreator` plus
-`roles/storage.objectViewer`, because `gcloud storage cp` may read or list the destination. That
-is harmless (everything is encrypted), and the locked retention policy prevents delete and
-overwrite. The upload is untested: try it once against the real bucket.
+The GCS upload needs only `curl`, `openssl` and `jq`. `backup-run` signs a JWT with the key of the
+service account, exchanges it for an access token (again for each file, as a token lasts an hour)
+and uploads each file (archive first) with `ifGenerationMatch=0`, then compares the `md5Hash` GCS
+returns with the file. The key, JWT and token only live in files in the staging dir and never in a
+command line. The service account needs only `roles/storage.objectCreator`: nothing is read or
+listed, and the locked retention policy prevents delete and overwrite. An upload is not retried,
+as the object may exist after a failed attempt. The upload is untested against the real bucket:
+try it once.
 
 Restore: download the `.tar.zst.age` file (and check it with `sha256sum -c`), then
 
