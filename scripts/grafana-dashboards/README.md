@@ -8,7 +8,7 @@ its own database; these files are a copy for restores and diffs, not provisionin
 python3 -m venv .venv
 .venv/bin/pip install -e scripts/grafana-dashboards
 .venv/bin/grafana-dashboards export          # refresh dashboards/ from Grafana, then commit
-.venv/bin/grafana-dashboards build-backups   # regenerate dashboards/backups.json
+.venv/bin/grafana-dashboards build backups   # regenerate dashboards/backups.json (or: build dns-zones)
 .venv/bin/grafana-dashboards push scripts/grafana-dashboards/dashboards/backups.json
 ```
 
@@ -20,5 +20,9 @@ dashboards that were removed in Grafana; delete those by hand.
 The Backups dashboard (`backups_dashboard.py`) is built in code: it shows the metrics of
 `modules/backup` per host and service (status table, time since the last success with a 26h line,
 archive size, durations per phase, upload bytes, run results over time, the timers' exit status).
-Change the code, run `build-backups`, then `push`. The repo is public: check an export for
+Change the code, run `build backups`, then `push`. The repo is public: check an export for
 secrets before committing it.
+
+The DNS zones dashboard (`dns_dashboard.py`, `build dns-zones`) shows the `dnsdata_*` metrics of
+`modules/coredns` per host: commit, time since rollout and last fetch, whether CoreDNS has been
+restarted since the rollout (live), a zone table, records per zone and rollouts as annotations.

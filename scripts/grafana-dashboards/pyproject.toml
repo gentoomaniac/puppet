@@ -14,4 +14,4 @@ dependencies = []
 grafana-dashboards = "grafana_dashboards:main"
 
 [tool.setuptools]
-py-modules = ["grafana_dashboards", "backups_dashboard"]
+py-modules = ["grafana_dashboards", "backups_dashboard", "dns_dashboard"]

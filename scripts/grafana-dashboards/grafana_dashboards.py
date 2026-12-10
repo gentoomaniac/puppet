@@ -2,7 +2,7 @@
 """Back up and publish the Grafana dashboards of grafana.srv.gentoomaniac.net.
 
   export          save every dashboard to dashboards/<uid>.json (the backup in this repo)
-  build-backups   write dashboards/backups.json from backups_dashboard.py
+  build NAME      write dashboards/<uid>.json of a dashboard built in code (backups, dns-zones)
   push FILE...    create or overwrite dashboards from saved JSON files
 
 The token is a Grafana service-account token (Editor) from $GRAFANA_TOKEN or ~/.grafana_sa.
@@ -17,11 +17,13 @@ import urllib.parse
 import urllib.request
 
 import backups_dashboard
+import dns_dashboard
 
 GRAFANA_URL = os.environ.get('GRAFANA_URL', 'https://grafana.srv.gentoomaniac.net')
 DASHBOARD_DIR = pathlib.Path(__file__).resolve().parent / 'dashboards'
 # instance-specific fields that change on every save; left out so diffs show real changes
 VOLATILE_FIELDS = ('id', 'version', 'iteration')
+BUILT_DASHBOARDS = {'backups': backups_dashboard, 'dns-zones': dns_dashboard}
 
 
 def token():
@@ -56,8 +58,8 @@ def export(_args):
         print(f"{hit['title']}: {path.relative_to(DASHBOARD_DIR.parent)}")
 
 
-def build_backups(_args):
-    print(save(backups_dashboard.build()).relative_to(DASHBOARD_DIR.parent))
+def build(args):
+    print(save(BUILT_DASHBOARDS[args.name].build()).relative_to(DASHBOARD_DIR.parent))
 
 
 def push(args):
@@ -72,7 +74,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True)
     commands.add_parser('export', help='save every dashboard as JSON').set_defaults(run=export)
-    commands.add_parser('build-backups', help='write dashboards/backups.json').set_defaults(run=build_backups)
+    build_parser = commands.add_parser('build', help='write the JSON of a dashboard built in code')
+    build_parser.add_argument('name', choices=BUILT_DASHBOARDS)
+    build_parser.set_defaults(run=build)
     push_parser = commands.add_parser('push', help='create or overwrite dashboards from JSON files')
     push_parser.add_argument('files', nargs='+')
     push_parser.set_defaults(run=push)
