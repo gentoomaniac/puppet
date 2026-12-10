@@ -1,0 +1,45 @@
+# restore-test
+
+Proves that a service backup is usable: unpacks it, starts the service in a rootless podman
+container on the restored data and checks that it works.
+
+```sh
+scripts/restore-test/restore-test [--job JOB] [--keep] PATH
+```
+
+`PATH` is a downloaded archive (`*.tar.zst.age`) or a directory you unpacked yourself.
+
+Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault), sqlite3 and curl
+(vaultwarden).
+
+- The job comes from `--job`, else from the name: `[<host>_<job>_]<job>-<timestamp>[.tar.zst.age]`
+  (the Cloud Console adds the `<host>_<job>_` prefix). It is the longest job with a file in `jobs/`
+  that the name is or ends with after an underscore.
+- An archive is checked against the `.sha256` next to it (only the hash, the file name may differ),
+  decrypted with the key in `~/.age/server_backup.key` (`BACKUP_AGE_KEY` overrides) and unpacked
+  into a fresh private dir under `~/.cache/restore-test/`.
+- A directory is copied there first: the services write to their data, your copy stays untouched.
+- The image is the one production runs, read from `docker::run_instance::instance` in
+  `hiera/roles/*.yaml`.
+- The result is a `PASS` or `FAIL` line and the exit code (0 only on PASS). After a PASS the
+  container keeps running until you press Enter. Then the container and the restored data (plain
+  text!) are deleted, also on Ctrl-C or an error. `--keep` leaves the data and prints its path.
+- Containers are named `restore-test-<job>`, ports are bound to 127.0.0.1 only.
+
+## Jobs
+
+| Job | Check | Reach it at |
+|---|---|---|
+| `vault` | the server starts on the restored storage; you enter an unseal key (hidden prompt), PASS if it is unsealed. Then you may enter a token (hidden, Enter skips) to list `puppet/common` | `http://127.0.0.1:18200` |
+| `vaultwarden` | `PRAGMA integrity_check` is `ok`, user and cipher counts are shown, PASS if `/alive` answers | `http://127.0.0.1:18080` |
+
+## Adding a service
+
+Add `jobs/<job>.sh`, named like the backup job. It is sourced and defines:
+
+- `check`: starts the container with `run_container` (from `lib.sh`, uses `$container`, `$image` and
+  `$work`, the dir with the restored files), waits with `wait_until` and returns non-zero on failure.
+  It runs inside `if`, so `set -e` is off: end every step that can fail with `|| return 1`, or a
+  container that didn't start could pass against something else on the port.
+- `access_info`: prints how to reach the running service.
+- `hiera_container=<name>` if the container in hiera is not named like the job.

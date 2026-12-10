@@ -1,0 +1,93 @@
+#!/bin/bash
+# Proves that a service backup is usable: unpacks it into a private work dir, starts
+# the service in a rootless podman container on the restored data and checks it.
+# See README.md. Usage: restore-test [--job JOB] [--keep] PATH
+set -euo pipefail
+umask 077
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+key=${BACKUP_AGE_KEY:-$HOME/.age/server_backup.key}
+work_root=$HOME/.cache/restore-test
+
+usage() { echo "usage: restore-test [--job JOB] [--keep] ARCHIVE.tar.zst.age|UNPACKED_DIR" >&2; exit 2; }
+die() { echo "restore-test: $*" >&2; exit 1; }
+
+job=
+keep=false
+while (($#)); do
+  case $1 in
+    --job) job=${2:?--job needs a name}; shift 2 ;;
+    --keep) keep=true; shift ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+(($# == 1)) || usage
+source_path=${1%/}
+[[ -e $source_path ]] || die "$source_path does not exist"
+
+# The Cloud Console names a download <host>_<job>_<job>-<timestamp>.tar.zst.age
+if [[ -z $job ]]; then
+  name=$(basename "$source_path")
+  name=${name%.tar.zst.age}
+  [[ $name =~ ^(.+)-[0-9]{8}T[0-9]{6}Z$ ]] || die "cannot tell the job from '$name': pass --job"
+  name=${BASH_REMATCH[1]}
+  # The longest known job that the name is or ends with after `_`, as job names may contain `_`
+  for job_file in "$here"/jobs/*.sh; do
+    known=$(basename "$job_file" .sh)
+    if [[ ($name == "$known" || $name == *"_$known") && ${#known} -gt ${#job} ]]; then job=$known; fi
+  done
+  [[ -n $job ]] || die "no job file for '$name' (jobs: $(cd "$here/jobs" && ls | sed 's/\.sh$//' | tr '\n' ' ')): pass --job"
+fi
+job_file=$here/jobs/$job.sh
+[[ -f $job_file ]] || die "no job file $job_file (jobs: $(cd "$here/jobs" && ls | sed 's/\.sh$//' | tr '\n' ' '))"
+
+container=restore-test-$job
+hiera_container=$job
+# shellcheck source=lib.sh
+source "$here/lib.sh"
+# shellcheck source=/dev/null
+source "$job_file"
+image=$(python3 "$here/hiera-image.py" "$hiera_container")
+
+work=
+cleanup() {
+  podman rm -f "$container" >/dev/null 2>&1 || true
+  if [[ -z $work ]]; then return; fi
+  if $keep; then echo "Kept the restored data in $work (plain text, delete it when done)"; else rm -rf -- "$work"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+mkdir -p "$work_root"
+chmod 0700 "$work_root"
+work=$(mktemp -d "$work_root/$job.XXXXXX")
+
+if [[ -d $source_path ]]; then
+  # The service writes to its data, the unpacked copy must stay as it is
+  cp -a "$source_path/." "$work/"
+else
+  hash_file=${source_path%.tar.zst.age}.sha256
+  if [[ -f $hash_file ]]; then
+    expected=$(cut -d' ' -f1 "$hash_file")
+    actual=$(sha256sum -- "$source_path" | cut -d' ' -f1)
+    [[ $expected == "$actual" ]] || die "FAIL: sha256 of $source_path is $actual, $hash_file says $expected"
+    echo "sha256 matches"
+  else
+    echo "No .sha256 next to the archive, hash not checked" >&2
+  fi
+  age -d -i "$key" <"$source_path" | zstd -dc | tar -x -C "$work"
+fi
+
+echo "Restore test of '$job' with $image in $work"
+if check; then
+  echo "PASS: $job restores and starts"
+else
+  echo "FAIL: $job does not restore" >&2
+  exit 1
+fi
+
+access_info
+read -r -p "Press Enter to stop the container and delete the restored data. " || true

@@ -66,6 +66,9 @@ listed, and the locked retention policy prevents delete and overwrite. An upload
 as the object may exist after a failed attempt. The upload is untested against the real bucket:
 try it once.
 
+To prove that a downloaded backup restores, run `scripts/restore-test/restore-test <archive>`. It
+starts the service in a container on the restored data, see `scripts/restore-test/README.md`.
+
 Metrics are textfile metrics with the labels `host` (short hostname, as in the object name) and
 `service` (the job name; not `job`, which the scrape renames to `exported_job`), plus the exit
 status of the `backup-<job>` timer. A job writes two files, each replaced atomically:

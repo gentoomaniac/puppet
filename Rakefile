@@ -18,10 +18,12 @@ def own_files(pattern)
   OWN_MODULES.flat_map { |dir| Dir[File.join(dir, pattern)] }.sort
 end
 
+def shell_script?(path)
+  File.file?(path) && (path.end_with?('.sh') || File.open(path, &:gets).to_s.match?(%r{\A#!.*\b(ba)?sh\b}))
+end
+
 def shell_scripts
-  own_files('files/**/*').select do |path|
-    File.file?(path) && (path.end_with?('.sh') || File.open(path, &:gets).to_s.match?(%r{\A#!.*\b(ba)?sh\b}))
-  end
+  (own_files('files/**/*') + Dir['scripts/restore-test/**/*']).select { |path| shell_script?(path) }
 end
 
 desc 'Run all lint and syntax checks'
