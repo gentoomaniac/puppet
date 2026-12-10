@@ -129,3 +129,7 @@ docker::run_instance::instance:
     privileged: true
     require:
       - Class[docker]
+
+# age public key for the backup module; the private key stays offline
+backup::age_recipients:
+  - age1jrvmgwlgmdhkkkf00lqtgzlglqk5qvyj583kr0w7yf8096v59pgsed08f4

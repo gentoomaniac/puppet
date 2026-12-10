@@ -3,6 +3,7 @@ classes:
   - docker::networks
   - docker::run_instance
   - traefik
+  - backup
 
 resources:
   btrfs::subvolume:
@@ -78,6 +79,14 @@ resources:
       require:
         - File[/srv/vault/secret.json]
         - Package[jq]
+
+# nightly encrypted full backup; secret.json (the unseal key) stays out on purpose,
+# it must never sit next to the data it unseals
+backup::jobs:
+  vault:
+    subvolume: /srv/vault
+    include: [data, conf]
+    required: [data/core/_keyring]
 
 docker::docker_users:
   - marco

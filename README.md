@@ -30,7 +30,7 @@ GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes fr
 `secret_backup_gcs_key`). Hosts only hold the age *public* keys. Metrics:
 `backup_last_success_timestamp_seconds`, `backup_size_bytes`, `backup_files` and
 `backup_gcs_upload_success`, each with a `job` label, plus the exit status of the `backup-<job>`
-timer. The class is in no role yet.
+timer. The vault role uses it (job `vault`, outbox only until the bucket exists).
 
 ```yaml
 backup::age_recipients:

@@ -72,7 +72,7 @@ describe 'backup' do
   end
 
   context 'with a job and no age recipients' do
-    let(:params) { { 'jobs' => jobs } }
+    let(:params) { { 'jobs' => jobs, 'age_recipients' => [] } }
 
     it { is_expected.to compile.and_raise_error(%r{age_recipients is empty}) }
   end
