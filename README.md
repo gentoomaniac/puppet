@@ -27,7 +27,7 @@ The `backup` module makes full, encrypted backups of btrfs subvolumes. Every run
 one self-contained archive (`tar | zstd | age`) to the outbox `/var/backups/outbox/<host>/<job>/`
 (kept 3 days) next to a `.sha256` and a `.json` manifest, and uploads all three to a write-once
 GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes from the Vault key
-`secret_backup_sa`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
+`secret_backup_gcs_key`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
 `vaultwarden`, bucket `gentoomaniac-service-backups`). Metrics are listed below.
 
 ```yaml

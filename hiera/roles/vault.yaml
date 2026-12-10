@@ -90,7 +90,7 @@ resources:
 # nightly encrypted full backups; for vault, secret.json (the unseal key) stays out on purpose,
 # it must never sit next to the data it unseals
 # write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
-# (common/secret_backup_sa)
+# (common/secret_backup_gcs_key)
 backup::gcs_bucket: gentoomaniac-service-backups
 backup::jobs:
   vault:
