@@ -23,6 +23,8 @@ resources:
       require: Docker::Run[gitea]
     "/srv/immich":
       ensure: present
+    "/srv/nextcloud":
+      ensure: present
     "/srv/roundcube":
       ensure: present
     "/srv/trilium":
@@ -36,6 +38,74 @@ resources:
     # one-off removal of wor-timeline's basic auth (Traefik leaves dropped dynamic configs on disk)
     /srv/traefik/conf/wor-timeline-auth.toml:
       ensure: absent
+    /etc/nextcloud:
+      ensure: directory
+    # Run by the image's entrypoint before Apache starts, on every start of the container. The
+    # container mounts the directory, not the file: Puppet replaces a changed file by a new inode,
+    # which a single-file mount would not follow until the container is recreated.
+    /etc/nextcloud/hooks:
+      ensure: directory
+      require: File[/etc/nextcloud]
+    /etc/nextcloud/hooks/10-settings.sh:
+      ensure: file
+      mode: "0755"
+      require: File[/etc/nextcloud/hooks]
+      content: |
+        #!/bin/bash
+        # Nextcloud's settings, applied from hiera on every start of the container (the image runs
+        # this as www-data before Apache starts). Everything is idempotent, so a change here applies
+        # with the next restart. The container start must never depend on this script succeeding: an
+        # unreachable app store would put the container in a restart loop, which takes the calendar
+        # down for no good reason. A failed step is logged and tried again on the next start, and the
+        # script always exits 0.
+        set -uo pipefail
+
+        occ() { php /var/www/html/occ "$@"; }
+
+        failed_steps=0
+        step() {
+          "$@" || { echo "settings.sh: step failed: $*" >&2; failed_steps=$((failed_steps + 1)); }
+        }
+
+        # The entrypoint runs this also when it did not install (no admin credentials given, or the
+        # database is not up yet): there is nothing to configure then
+        if ! occ status --output=json | grep -q '"installed":true'; then
+          echo "settings.sh: Nextcloud is not installed, nothing to configure" >&2
+          exit 0
+        fi
+
+        # Apps: calendar, contacts and Office. Photos live in Immich, files on the NAS, so what
+        # pulls files in or only adds noise is off (the wizard and the recommendations nag new users).
+        # `app:enable` fails for an app that was never downloaded, then `app:install` fetches it.
+        for app in calendar contacts richdocuments; do
+          occ app:enable "$app" || step occ app:install "$app"
+        done
+        step occ app:disable photos firstrunwizard recommendations survey_client support nextcloud_announcements
+
+        # Background jobs run from the host's timer (nextcloud-cron), not on page loads
+        step occ background:cron
+        step occ config:system:set maintenance_window_start --type=integer --value=1
+        step occ config:system:set default_phone_region --value=SE
+        step occ config:app:set files default_quota --value='5 GB'
+
+        # Office: Nextcloud and Collabora talk to each other over the `web` network, so neither
+        # direction passes Traefik and its allowlist (the public name would be a hairpin through
+        # Traefik: a docker source address, the allowlist and the TLS trust to deal with).
+        # Browsers get Collabora's public address.
+        step occ config:app:set richdocuments public_wopi_url --value=https://office.srv.gentoomaniac.net
+        # only containers on the docker networks may call the WOPI endpoints: that is every
+        # docker network, as `web` has no fixed subnet and changing it would recreate the network
+        # under all the containers on it. The containers on `web` are all our own, and the
+        # endpoints still need the access token of an open document.
+        step occ config:app:set richdocuments wopi_allowlist --value=172.16.0.0/12
+        # Sets where Nextcloud reaches Collabora and where Collabora calls back to Nextcloud (both by
+        # container name), then fetches Collabora's discovery. The command resets the callback URL when
+        # it is not given, so it must be set here and not with config:app:set. The settings are stored
+        # before the discovery is fetched, so it fails harmlessly while Collabora is not up yet.
+        step occ richdocuments:activate-config --wopi-url=http://collabora:9980 --callback-url=http://nextcloud:80
+
+        echo "settings.sh: done, $failed_steps step(s) failed"
+        exit 0
     # agent-messenger: the image runs as uid 10001. config holds the CA key and the admin logins,
     # monitor-config only what the web monitor needs (agent-busctl monitor init)
     /srv/agent-bus/config:
@@ -87,12 +157,38 @@ resources:
     /srv/immich/thumbs:
       ensure: directory
       require: Btrfs::Subvolume[/srv/immich]
+    # SQL dump of the Nextcloud database for the backup job; see backup::jobs below
+    /srv/nextcloud/db-dump:
+      ensure: directory
+      mode: "0700"
+      require: Btrfs::Subvolume[/srv/nextcloud]
+    # the whole web root, not only config and data: the image tells a new from an installed
+    # instance by the version.php in it, and installs again over existing data without one.
+    # It runs as www-data.
+    /srv/nextcloud/html:
+      ensure: directory
+      owner: 33
+      group: 33
+      require: Btrfs::Subvolume[/srv/nextcloud]
+    # no owner override, see /srv/immich/postgres
+    /srv/nextcloud/postgres:
+      ensure: directory
+      require: Btrfs::Subvolume[/srv/nextcloud]
     # the apache image runs roundcube as www-data
     /srv/roundcube/db:
       ensure: directory
       owner: 33
       group: 33
       require: Btrfs::Subvolume[/srv/roundcube]
+
+  timer:
+    # Nextcloud's background jobs (reminders, mail, cleanup) every 5 minutes, as its documentation
+    # asks. A timer on the host instead of the image's cron container: it needs no second
+    # container on the same web root, and a failed run shows up in the timer metrics.
+    nextcloud-cron:
+      description: Run the Nextcloud background jobs
+      command: /usr/bin/docker exec --user www-data nextcloud php -f /var/www/html/cron.php
+      on_calendar: "*:0/5"
 
 # Forgejo runs here: if it is down, this host still gets its Puppet code from GitHub
 hostbase::puppet_cron::repo_url: https://github.com/gentoomaniac/puppet.git
@@ -177,6 +273,8 @@ traefik::extra_args:
 docker::networks::networks:
   immich:
     ensure: "present"
+  nextcloud:
+    ensure: "present"
   web:
     ensure: "present"
 
@@ -255,6 +353,38 @@ docker::run_instance::instance:
       - Class[docker]
       - File[/srv/agent-bus/monitor-config]
       - Docker::Run[agent-bus]
+  # Nextcloud Office. Only an exact version exists as a tag (a new one every few weeks): bump it
+  # by hand, ideally together with the richdocuments app. Traefik ends TLS, and no admin login is
+  # set, which switches the admin console off.
+  collabora:
+    service_provider: systemd
+    image: collabora/code:26.04.6.2.1
+    env:
+      # the Nextcloud hosts that may open documents here: its public name and the container name
+      # that richdocuments uses as the callback URL (see /etc/nextcloud/hooks/10-settings.sh)
+      - aliasgroup1=https://nextcloud.srv.gentoomaniac.net
+      - aliasgroup2=http://nextcloud:80
+      # the public name, which the discovery hands to the browser behind Traefik
+      - server_name=office.srv.gentoomaniac.net
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true
+    expose:
+      - "9980"
+    extra_parameters:
+      - --restart=unless-stopped
+      - --cap-add=MKNOD
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.collabora.rule=Host(`office.srv.gentoomaniac.net`)
+      - traefik.http.routers.collabora.entrypoints=websecure
+      - traefik.http.routers.collabora.tls=true
+      - traefik.http.middlewares.collabora-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.routers.collabora.middlewares=collabora-allowlist
+      - traefik.http.services.collabora.loadbalancer.server.port=9980
+    net:
+      - web
+    pull_on_start: true
+    require:
+      - Class[docker]
   # replaced gitea at git.srv.gentoomaniac.net; forgejo.srv.gentoomaniac.net still answers for old links
   forgejo:
     service_provider: systemd
@@ -401,6 +531,94 @@ docker::run_instance::instance:
       - Docker_volume[nfs_photos]
       - Docker::Run[immich-postgres]
       - Docker::Run[immich-redis]
+  # Calendar, contacts and Office for the family, LAN only. Photos live in Immich and bulk files
+  # on the NAS, so the 5 GB quota (set in /etc/nextcloud/hooks/10-settings.sh) is plenty. The first start
+  # installs Nextcloud from the environment below; later changes to these variables only matter
+  # to the settings that the image applies on every start (the reverse proxy ones).
+  nextcloud:
+    service_provider: systemd
+    # apache variant, minor tag: picks up the patch releases. The image upgrades the data on the
+    # first start of a new minor, and refuses to start on a downgrade or a skipped major.
+    image: nextcloud:35.0-apache
+    env:
+      - POSTGRES_HOST=nextcloud-postgres
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=%{lookup('secret_nextcloud_db_password')}
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=%{lookup('secret_nextcloud_admin_password')}
+      # the container name is for Collabora's callbacks, see /etc/nextcloud/hooks/10-settings.sh
+      - NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.srv.gentoomaniac.net nextcloud
+      - REDIS_HOST=nextcloud-redis
+      # behind Traefik: generate https links for the public name
+      - OVERWRITEPROTOCOL=https
+      - OVERWRITEHOST=nextcloud.srv.gentoomaniac.net
+      - OVERWRITECLIURL=https://nextcloud.srv.gentoomaniac.net
+      # docker's address range, as the `web` network has no fixed subnet (see wopi_allowlist in
+      # /etc/nextcloud/hooks/10-settings.sh): Traefik's address on it, whose X-Forwarded-For is
+      # believed. A container on `web` could forge it: wrong client IPs in the log and in the brute-force throttle.
+      - TRUSTED_PROXIES=172.16.0.0/12
+      - PHP_UPLOAD_LIMIT=1G
+    expose:
+      - "80"
+    extra_parameters:
+      - --restart=unless-stopped
+    labels:
+      - traefik.enable=true
+      # disambiguates which of this container's two networks Traefik should reach it on
+      - traefik.docker.network=web
+      - traefik.http.routers.nextcloud.rule=Host(`nextcloud.srv.gentoomaniac.net`)
+      - traefik.http.routers.nextcloud.entrypoints=websecure
+      - traefik.http.routers.nextcloud.tls=true
+      - traefik.http.middlewares.nextcloud-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.routers.nextcloud.middlewares=nextcloud-allowlist
+      - traefik.http.services.nextcloud.loadbalancer.server.port=80
+    net:
+      - nextcloud
+      - web
+    pull_on_start: true
+    volumes:
+      - /srv/nextcloud/html:/var/www/html
+      - /etc/nextcloud/hooks:/docker-entrypoint-hooks.d/before-starting:ro
+      - /etc/localtime:/etc/localtime:ro
+    require:
+      - Class[docker]
+      - Docker_network[nextcloud]
+      - File[/srv/nextcloud/html]
+      - File[/etc/nextcloud/hooks/10-settings.sh]
+      - Docker::Run[nextcloud-postgres]
+      - Docker::Run[nextcloud-redis]
+  nextcloud-postgres:
+    service_provider: systemd
+    # 17 is supported by Nextcloud 35; the minor tag picks up the patch releases
+    image: postgres:17.12-alpine
+    env:
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=%{lookup('secret_nextcloud_db_password')}
+      - POSTGRES_DB=nextcloud
+    extra_parameters:
+      - --restart=unless-stopped
+    net:
+      - nextcloud
+    pull_on_start: true
+    volumes:
+      - /srv/nextcloud/postgres:/var/lib/postgresql/data
+    require:
+      - Class[docker]
+      - Docker_network[nextcloud]
+      - File[/srv/nextcloud/postgres]
+  # file locking and sessions only: nothing in it is worth keeping
+  nextcloud-redis:
+    service_provider: systemd
+    image: valkey/valkey:9.2-alpine
+    extra_parameters:
+      - --restart=unless-stopped
+    net:
+      - nextcloud
+    pull_on_start: true
+    require:
+      - Class[docker]
+      - Docker_network[nextcloud]
   # webmail for Gmail: log in with the Google address and an app password, which
   # roundcube also uses for SMTP. No fixed des_key: sessions end when the container is recreated.
   roundcube:
