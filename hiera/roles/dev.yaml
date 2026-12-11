@@ -87,6 +87,9 @@ resources:
         step occ config:system:set maintenance_window_start --type=integer --value=1
         step occ config:system:set default_phone_region --value=SE
         step occ config:app:set files default_quota --value='5 GB'
+        # a new user starts with an empty home, not with the demo photos, video and manuals
+        step occ config:system:set skeletondirectory --value=
+        step occ config:system:set templatedirectory --value=
 
         # Office: Nextcloud and Collabora talk to each other over the `web` network, so neither
         # direction passes Traefik and its allowlist (the public name would be a hairpin through
