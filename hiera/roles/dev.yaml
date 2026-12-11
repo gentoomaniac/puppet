@@ -4,6 +4,7 @@ classes:
   - docker::volumes
   - docker::run_instance
   - traefik
+  - backup
 
 resources:
   package:
@@ -84,6 +85,17 @@ resources:
 
 # Forgejo runs here: if it is down, this host still gets its Puppet code from GitHub
 hostbase::puppet_cron::repo_url: https://github.com/gentoomaniac/puppet.git
+
+# nightly encrypted full backups
+# write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
+# (common/secret_backup_gcs_key)
+backup::gcs_bucket: gentoomaniac-service-backups
+backup::jobs:
+  # SQLite in WAL mode: the btrfs snapshot is crash-consistent, which SQLite recovers from like a power cut
+  trilium:
+    subvolume: /srv/trilium
+    include: ["."]
+    required: [document.db]
 
 docker::docker_users:
   - marco
