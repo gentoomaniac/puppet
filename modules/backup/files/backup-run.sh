@@ -3,7 +3,7 @@
 # GCS upload, metrics. Usage: backup-run <job>
 # The job's settings come from /etc/backup/<job>.conf (BACKUP_CONFIG overrides
 # the path), which Puppet writes root-only because pre_command may hold secrets.
-# BACKUP_LOCK_DIR overrides /run/lock, for tests.
+# BACKUP_LOCK_DIR overrides /run/lock and BACKUP_LIB_DIR /usr/local/lib/backup, for tests.
 set -euo pipefail
 umask 077
 
@@ -11,11 +11,14 @@ job=${1:?usage: backup-run <job>}
 config=${BACKUP_CONFIG:-/etc/backup/${job}.conf}
 # shellcheck source=/dev/null
 source "$config"
+# shellcheck source=modules/backup/files/gcs-auth.sh
+source "${BACKUP_LIB_DIR:-/usr/local/lib/backup}/gcs-auth.sh"
 
 snapshot_dir=$(dirname "$SUBVOLUME")/.backup-snapshots/$job
 dest_dir=$OUTBOX/$HOST/$job
 stage_dir=$STAGING/$job
 auth_header_file=$stage_dir/gcs-auth-header
+readonly GCS_WRITE_SCOPE=https://www.googleapis.com/auth/devstorage.read_write
 pre_started=false
 post_done=false
 post_failed=false
@@ -181,31 +184,6 @@ publish() {
   ln -- "$stage_dir/$file" "$dest_dir/$file" || { log "cannot publish $dest_dir/$file"; return 1; }
 }
 
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-
-# Trades a JWT signed with the service-account key for an access token and leaves
-# it in an `Authorization` header file for curl. Key, JWT and token only pass
-# through files in the staging dir (removed by the trap) and shell builtins, never
-# through the argument list or environment of another process.
-gcs_authorize() {
-  local private_key=$stage_dir/gcs-private-key.pem
-  local token_request=$stage_dir/gcs-token-request token_response=$stage_dir/gcs-token-response
-  local email token_uri claims unsigned signature token
-  email=$(jq -er .client_email "$GCS_KEY_FILE") || return 1
-  token_uri=$(jq -er .token_uri "$GCS_KEY_FILE") || return 1
-  jq -er .private_key "$GCS_KEY_FILE" >"$private_key" || return 1
-  claims=$(jq -nc --arg iss "$email" --arg aud "$token_uri" --argjson iat "$(date +%s)" \
-    '{iss: $iss, scope: "https://www.googleapis.com/auth/devstorage.read_write", aud: $aud, iat: $iat, exp: ($iat + 3600)}') || return 1
-  unsigned=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '%s' "$claims" | b64url)
-  signature=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign "$private_key" | b64url) || return 1
-  printf 'grant_type=urn%%3Aietf%%3Aparams%%3Aoauth%%3Agrant-type%%3Ajwt-bearer&assertion=%s.%s' \
-    "$unsigned" "$signature" >"$token_request"
-  curl --fail-with-body -sS --connect-timeout 30 --max-time 120 --retry 3 --retry-all-errors \
-    -X POST --data @"$token_request" -o "$token_response" "$token_uri" || return 1
-  token=$(jq -er .access_token "$token_response") || return 1
-  printf 'Authorization: Bearer %s\n' "$token" >"$auth_header_file"
-}
-
 # Uploads with ifGenerationMatch=0, so an existing object is never replaced. Not
 # retried: after a failed attempt the object may exist already. The md5Hash GCS
 # returns must match the file. The archive goes first and the first failure stops
@@ -215,7 +193,7 @@ upload_to_gcs() {
   local file object expected actual response=$stage_dir/gcs-upload-response
   for file in "$@"; do
     # A token lasts an hour, an archive may take longer to upload
-    gcs_authorize || { log "cannot get a GCS access token"; return 1; }
+    gcs_authorize "$GCS_WRITE_SCOPE" "$GCS_KEY_FILE" "$stage_dir" "$auth_header_file" || { log "cannot get a GCS access token"; return 1; }
     object=$(jq -rn --arg name "$HOST/$job/$file" '$name | @uri') || return 1
     curl --fail-with-body -sS --connect-timeout 30 --speed-limit 1000 --speed-time 120 --max-time 21600 \
       -X POST -T "$dest_dir/$file" -H "@$auth_header_file" -H 'Content-Type: application/octet-stream' \

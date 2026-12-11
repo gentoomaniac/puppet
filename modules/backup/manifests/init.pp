@@ -39,6 +39,8 @@ class backup (
 
   $config_dir = '/etc/backup'
   $gcs_key_file = "${config_dir}/gcs-key.json"
+  $lib_dir = '/usr/local/lib/backup'
+  $gcs_auth_lib = "${lib_dir}/gcs-auth.sh"
 
   package { ['age', 'zstd', 'btrfs-progs']:
     ensure => installed,
@@ -63,10 +65,22 @@ class backup (
     mode   => '0700',
   }
 
+  file { $lib_dir:
+    ensure => directory,
+    mode   => '0755',
+  }
+
+  file { $gcs_auth_lib:
+    ensure  => file,
+    mode    => '0644',
+    content => file('backup/gcs-auth.sh'),
+  }
+
   file { '/usr/local/bin/backup-run':
     ensure  => file,
     mode    => '0755',
     content => file('backup/backup-run.sh'),
+    require => File[$gcs_auth_lib],
   }
 
   if $gcs_bucket {

@@ -31,6 +31,7 @@ describe 'backup' do
     it { is_expected.to compile.with_all_deps }
     it { is_expected.to contain_timer('backup-vault').with_command('/usr/local/bin/backup-run vault') }
     it { is_expected.not_to contain_file('/etc/backup/gcs-key.json') }
+    it { is_expected.to contain_file('/usr/local/bin/backup-run').that_requires('File[/usr/local/lib/backup/gcs-auth.sh]') }
 
     it 'writes the job config root-only and shell-quoted' do
       is_expected.to contain_file('/etc/backup/vault.conf')
