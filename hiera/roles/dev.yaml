@@ -407,7 +407,9 @@ docker::run_instance::instance:
       - aliasgroup2=http://nextcloud:80
       # the public name, which the discovery hands to the browser behind Traefik
       - server_name=office.srv.gentoomaniac.net
-      - extra_params=--o:ssl.enable=false --o:ssl.termination=true
+      # frame_ancestors: Collabora only lets the WOPI host (the callback, `nextcloud`) embed its editor;
+      # the browser embeds it in the public Nextcloud page, which would be blocked without it
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:net.frame_ancestors=nextcloud.srv.gentoomaniac.net
     expose:
       - "9980"
     extra_parameters:
