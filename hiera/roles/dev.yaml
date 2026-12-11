@@ -27,9 +27,15 @@ resources:
       ensure: present
     "/srv/trilium":
       ensure: present
+    # one-off removal of the wor-timeline site with its files, after the container is gone;
+    # drop together with the wor-timeline entries below once applied on dev
     "/srv/wor-timeline":
-      ensure: present
+      ensure: absent
+      require: Docker::Run[wor-timeline]
   file:
+    # one-off removal of wor-timeline's basic auth (Traefik leaves dropped dynamic configs on disk)
+    /srv/traefik/conf/wor-timeline-auth.toml:
+      ensure: absent
     # agent-messenger: the image runs as uid 10001. config holds the CA key and the admin logins,
     # monitor-config only what the web monitor needs (agent-busctl monitor init)
     /srv/agent-bus/config:
@@ -159,23 +165,14 @@ traefik::entrypoints:
   git: ":222"
   # Forgejo's SSH port before it took over git.srv; drop once no remote uses :2222 anymore
   forgejo-git: ":2222"
-  public: ":45802"
 traefik::ports:
   - 443:443/tcp
   - 222:222/tcp
   - 2222:2222/tcp
-  - 45802:45802/tcp
 # Traefik v3 cuts requests whose body isn't read within 60s; large Immich uploads (videos, many
-# in parallel on a busy host) take longer, so websecure allows 30 min. Public traffic uses the
-# `public` entrypoint, which keeps the 60s default.
+# in parallel on a busy host) take longer, so websecure allows 30 min.
 traefik::extra_args:
   - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=30m
-traefik::dynamic_configs:
-  "wor-timeline-auth.toml": |
-    [http.middlewares.wor-timeline-auth.basicAuth]
-      users = [
-        "%{lookup('secret_wor_timeline_htpasswd')}",
-      ]
 
 docker::networks::networks:
   immich:
@@ -468,33 +465,8 @@ docker::run_instance::instance:
       - Class[docker]
       - Btrfs::Subvolume[/srv/trilium]
 
+  # one-off removal, see /srv/wor-timeline above
   wor-timeline:
+    ensure: absent
     service_provider: systemd
-    # current nginx stable line
     image: nginx:1.30-alpine
-    expose:
-      - "80"
-    extra_parameters:
-      - --restart=unless-stopped
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.wor-timeline.rule=Host(`wor-timeline.srv.gentoomaniac.net`)
-      - traefik.http.routers.wor-timeline.entrypoints=websecure
-      - traefik.http.routers.wor-timeline.tls=true
-      - traefik.http.routers.wor-timeline.middlewares=wor-timeline-auth@file
-      - traefik.http.routers.wor-timeline.service=wor-timeline
-      - traefik.http.routers.wor-timeline-public.rule=Host(`wor-timeline.gentoomaniac.net`)
-      - traefik.http.routers.wor-timeline-public.entrypoints=public
-      - traefik.http.routers.wor-timeline-public.tls=true
-      - traefik.http.routers.wor-timeline-public.middlewares=wor-timeline-auth@file
-      - traefik.http.routers.wor-timeline-public.service=wor-timeline
-      - traefik.http.services.wor-timeline.loadbalancer.server.port=80
-    net:
-      - web
-    pull_on_start: true
-    volumes:
-      - /srv/wor-timeline:/usr/share/nginx/html:ro
-    require:
-      - Class[docker]
-      - Btrfs::Subvolume[/srv/wor-timeline]
-      - File[/srv/traefik/conf/wor-timeline-auth.toml]
