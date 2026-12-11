@@ -10,7 +10,7 @@ scripts/restore-test/restore-test [--job JOB] [--keep] PATH
 `PATH` is a downloaded archive (`*.tar.zst.age`) or a directory you unpacked yourself.
 
 Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault), sqlite3 and curl
-(vaultwarden, trilium), openssl, jq and curl (palworld, palworld_friendzone).
+(vaultwarden, trilium), openssl (immich), openssl, jq and curl (palworld, palworld_friendzone).
 
 - The job comes from `--job`, else from the name: `[<host>_<job>_]<job>-<timestamp>[.tar.zst.age]`
   (the Cloud Console adds the `<host>_<job>_` prefix). It is the longest job with a file in `jobs/`
@@ -33,6 +33,7 @@ Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault),
 | `vault` | the server starts on the restored storage; you enter an unseal key (hidden prompt), PASS if it is unsealed. Then you may enter a token (hidden, Enter skips) to list `puppet/common` | `http://127.0.0.1:18200` |
 | `vaultwarden` | `PRAGMA integrity_check` is `ok`, user and cipher counts are shown, PASS if `/alive` answers | `http://127.0.0.1:18080` |
 | `trilium` | `PRAGMA integrity_check` is `ok`, the note count is shown, PASS if `/api/health-check` answers | `http://127.0.0.1:18081` |
+| `immich` | the SQL dump (`pg_dumpall --clean`, database only, no photos) loads into a fresh Postgres of the production image with `ON_ERROR_STOP` and a complete closing line; PASS if the main tables exist and `user` has rows (counts of `user`, `album`, `asset`, `person`, `asset_face` are shown). immich-server is not started. The container has no published port; a throwaway superuser `restore` is used because the dump drops and recreates the `postgres` role and database | `podman exec -it restore-test-immich psql -U restore -d immich` |
 | `palworld`, `palworld_friendzone` | the server image starts on the restored `Pal/Saved`, PASS if its REST API reports the world id of the backup and `Level.sav` is unchanged (a server that finds no world makes a new one under the same id). The admin password is a throwaway, printed at the end | game `127.0.0.1:18211/udp` (Join Multiplayer Game, no password), API `http://127.0.0.1:18212/v1/api/info` |
 
 The Palworld jobs keep the game server (5 GB, downloaded by the image through steamcmd on the first

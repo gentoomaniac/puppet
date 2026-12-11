@@ -55,6 +55,11 @@ resources:
       owner: 1000
       group: 1000
       require: Btrfs::Subvolume[/srv/forgejo]
+    # SQL dump of the Immich database for the backup job; see backup::jobs below
+    /srv/immich/db-dump:
+      ensure: directory
+      mode: "0700"
+      require: Btrfs::Subvolume[/srv/immich]
     # immich-server runs as root; regenerable media stays on the local disk, mounted over the
     # NAS library at /data/encoded-video and /data/thumbs (fast, read constantly by the timeline)
     /srv/immich/encoded-video:
@@ -96,6 +101,24 @@ backup::jobs:
     subvolume: /srv/trilium
     include: ["."]
     required: [document.db]
+  # Only the database is backed up: the photos are on the NAS, thumbs, encoded-video and the
+  # model cache are regenerated. A plain SQL dump (pg_dumpall --clean --if-exists, as Immich's
+  # restore guide expects it, with roles and the database's settings) instead of the Postgres
+  # files: it restores into any Postgres of the image and the zstd of the pipeline compresses
+  # it. The local socket of the container trusts its postgres user, so no password is needed.
+  # Written to a temporary name and renamed, so a failed dump leaves no half file to archive;
+  # a stopped container fails the job on purpose. post_command always removes the dump.
+  immich:
+    subvolume: /srv/immich
+    include: [db-dump]
+    required: [db-dump/immich.sql]
+    command_timeout: 1800
+    pre_command: |-
+      dump=/srv/immich/db-dump/immich.sql
+      rm -f "$dump" "$dump.tmp"
+      docker exec immich-postgres pg_dumpall --username=postgres --clean --if-exists >"$dump.tmp"
+      mv "$dump.tmp" "$dump"
+    post_command: rm -f /srv/immich/db-dump/immich.sql /srv/immich/db-dump/immich.sql.tmp
 
 docker::docker_users:
   - marco
