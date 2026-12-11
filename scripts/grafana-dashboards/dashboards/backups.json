@@ -11,6 +11,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -69,6 +70,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -131,6 +133,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -193,6 +196,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -896,12 +900,13 @@
         "type": "prometheus",
         "uid": "bdx83b2uusrgga"
       },
-      "description": "Sum of the archives uploaded in the last 90d, i.e. what the bucket holds now",
+      "description": "Bytes in the bucket at the last inventory, all storage classes",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -917,7 +922,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 4,
         "x": 0,
         "y": 42
       },
@@ -940,7 +945,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum(max_over_time(backup_stored_bytes{host=~\"$host\",service=~\"$service\",target=\"gcs\"}[90d]))",
+          "expr": "sum(last_over_time(backup_gcs_bytes{host=~\"$host\",service=~\"$service\"}[1d]))",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -960,6 +965,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -975,8 +981,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
+        "w": 4,
+        "x": 4,
         "y": 42
       },
       "id": 13,
@@ -998,7 +1004,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum(max_over_time(backup_stored_bytes{host=~\"$host\",service=~\"$service\",target=\"gcs\"}[90d])) / 2^30 * $gcs_price",
+          "expr": "sum(last_over_time(backup_gcs_bytes{host=~\"$host\",service=~\"$service\"}[1d])) / 2^30 * $gcs_price",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -1012,12 +1018,13 @@
         "type": "prometheus",
         "uid": "bdx83b2uusrgga"
       },
-      "description": "Last good archive of each job times its retention in days: the steady state with daily runs",
+      "description": "Forecast: last good archive of each job times its retention in days, the steady state with daily runs",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1033,8 +1040,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
+        "w": 4,
+        "x": 8,
         "y": 42
       },
       "id": 14,
@@ -1076,6 +1083,7 @@
           "color": {
             "mode": "thresholds"
           },
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1091,8 +1099,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
+        "w": 4,
+        "x": 12,
         "y": 42
       },
       "id": 15,
@@ -1128,6 +1136,146 @@
         "type": "prometheus",
         "uid": "bdx83b2uusrgga"
       },
+      "description": "Time since the last successful listing of the bucket; the stored numbers are as old",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 43200
+              }
+            ]
+          },
+          "unit": "dtdurations"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 42
+      },
+      "id": 16,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "time() - max(backup_gcs_inventory_timestamp_seconds)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Inventory age",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
+      "description": "Whether the last listing of the bucket worked; no data counts as failed",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "text": "FAILED"
+                },
+                "1": {
+                  "color": "green",
+                  "text": "OK"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 42
+      },
+      "id": 17,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "min(backup_gcs_inventory_success) or vector(0)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Last inventory",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1141,11 +1289,11 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 46
       },
-      "id": 16,
+      "id": 18,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1161,7 +1309,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (service) (max_over_time(backup_stored_bytes{host=~\"$host\",service=~\"$service\",target=\"gcs\"}[90d]))",
+          "expr": "sum by (service) (last_over_time(backup_gcs_bytes{host=~\"$host\",service=~\"$service\"}[1d]))",
           "legendFormat": "{{service}}",
           "range": true,
           "refId": "A"
@@ -1182,17 +1330,17 @@
             "lineInterpolation": "stepAfter",
             "showPoints": "never"
           },
-          "unit": "currencyUSD"
+          "unit": "bytes"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 8,
         "y": 46
       },
-      "id": 17,
+      "id": 19,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1208,13 +1356,60 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum(max_over_time(backup_stored_bytes{host=~\"$host\",service=~\"$service\",target=\"gcs\"}[90d])) / 2^30 * $gcs_price",
-          "legendFormat": "now",
+          "expr": "sum by (storage_class) (last_over_time(backup_gcs_bytes{host=~\"$host\",service=~\"$service\"}[1d]))",
+          "legendFormat": "{{storage_class}}",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Estimated cost per month",
+      "title": "Stored in GCS per storage class",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never"
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 46
+      },
+      "id": 20,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "sum by (service) (last_over_time(backup_gcs_bytes{host=~\"$host\",service=~\"$service\"}[1d])) / 2^30 * $gcs_price",
+          "legendFormat": "{{service}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Estimated cost per month per service",
       "type": "timeseries"
     }
   ],

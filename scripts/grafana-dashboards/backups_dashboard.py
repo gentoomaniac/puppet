@@ -2,7 +2,6 @@
 
 DS = {"type": "prometheus", "uid": "bdx83b2uusrgga"}  # the Prometheus datasource on grafana.srv
 STALE_AFTER_SECONDS = 26 * 3600  # a nightly backup is late after this
-RETENTION = "90d"  # the bucket's retention and lifecycle; archives older than this are gone
 GCS_PRICE = "0.02"  # default USD per GiB-month (Standard); a dashboard variable overrides it
 
 
@@ -26,10 +25,10 @@ def build():
         p.update(kw)
         return p
 
-    def stat(title, x, expr, unit="none", steps=None, desc="", y=0):
-        return panel("stat", title, x, y, 6, 4, [{"expr": expr, "instant": True, "range": False}],
+    def stat(title, x, expr, unit="none", steps=None, desc="", y=0, w=6, mappings=None):
+        return panel("stat", title, x, y, w, 4, [{"expr": expr, "instant": True, "range": False}],
             description=desc,
-            fieldConfig={"defaults": {"unit": unit, "color": {"mode": "thresholds"},
+            fieldConfig={"defaults": {"unit": unit, "color": {"mode": "thresholds"}, "mappings": mappings or [],
                 "thresholds": {"mode": "absolute", "steps": steps or [{"color": "green", "value": None}]}}, "overrides": []},
             options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                      "colorMode": "background", "graphMode": "none", "textMode": "value"})
@@ -109,24 +108,33 @@ def build():
            'systemd_timer_last_run_exit_status{unit=~"backup-.*"}', "{{instance}} {{unit}}", "none"),
     ]
 
-    # Storage and cost. backup_stored_bytes has one series per uploaded archive, so the sum of every
-    # series seen within the retention is what the bucket holds (the lifecycle deletes older ones).
-    # The projection assumes one run a day: the last good archive times the retention in days.
-    STORED = f"max_over_time(backup_stored_bytes{GCS}[{RETENTION}])"
+    # Storage and cost, from the inventory of the bucket (backup_gcs_*, modules/backup): what the bucket
+    # really holds, per host and service. last_over_time bridges a failed inventory run, which exports no
+    # object metrics; the freshness stat shows when the numbers are old. The projection is a forecast, not
+    # a measurement: it assumes one run a day, the last good archive times the retention in days.
+    STORED = f"last_over_time(backup_gcs_bytes{LABEL_FILTER}[1d])"
     PROJECTED = f"backup_size_bytes{LABEL_FILTER} * on(host, service) group_left backup_retention_days{GCS}"
     PER_GIB_MONTH = "/ 2^30 * $gcs_price"
+    INVENTORY_STALE_AFTER_SECONDS = 12 * 3600  # the timer runs every 6 hours
     panels.append({"id": 100, "type": "row", "title": "Storage and cost (GCS)", "collapsed": False,
                    "gridPos": {"x": 0, "y": 41, "w": 24, "h": 1}, "panels": []})
     panels += [
-        stat("Stored in GCS", 0, f"sum({STORED})", unit="bytes", y=42,
-             desc=f"Sum of the archives uploaded in the last {RETENTION}, i.e. what the bucket holds now"),
-        stat("Cost per month now", 6, f"sum({STORED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42,
+        stat("Stored in GCS", 0, f"sum({STORED})", unit="bytes", y=42, w=4,
+             desc="Bytes in the bucket at the last inventory, all storage classes"),
+        stat("Cost per month now", 4, f"sum({STORED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42, w=4,
              desc="Stored bytes times the price variable (USD per GiB-month); storage only, no operations"),
-        stat("Stored at full retention", 12, f"sum({PROJECTED})", unit="bytes", y=42,
-             desc="Last good archive of each job times its retention in days: the steady state with daily runs"),
-        stat("Cost per month at full retention", 18, f"sum({PROJECTED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42),
-        ts("Stored in GCS per service", 0, 46, 12, f"sum by (service) ({STORED})", "{{service}}", "bytes"),
-        ts("Estimated cost per month", 12, 46, 12, f"sum({STORED}) {PER_GIB_MONTH}", "now", "currencyUSD"),
+        stat("Stored at full retention", 8, f"sum({PROJECTED})", unit="bytes", y=42, w=4,
+             desc="Forecast: last good archive of each job times its retention in days, the steady state with daily runs"),
+        stat("Cost per month at full retention", 12, f"sum({PROJECTED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42, w=4),
+        stat("Inventory age", 16, "time() - max(backup_gcs_inventory_timestamp_seconds)", unit="dtdurations", y=42, w=4,
+             steps=[{"color": "green", "value": None}, {"color": "red", "value": INVENTORY_STALE_AFTER_SECONDS}],
+             desc="Time since the last successful listing of the bucket; the stored numbers are as old"),
+        stat("Last inventory", 20, "min(backup_gcs_inventory_success) or vector(0)", y=42, w=4, mappings=ok_map,
+             steps=[{"color": "red", "value": None}, {"color": "green", "value": 1}],
+             desc="Whether the last listing of the bucket worked; no data counts as failed"),
+        ts("Stored in GCS per service", 0, 46, 8, f"sum by (service) ({STORED})", "{{service}}", "bytes"),
+        ts("Stored in GCS per storage class", 8, 46, 8, f"sum by (storage_class) ({STORED})", "{{storage_class}}", "bytes"),
+        ts("Estimated cost per month per service", 16, 46, 8, f"sum by (service) ({STORED}) {PER_GIB_MONTH}", "{{service}}", "currencyUSD"),
     ]
 
     def var(name, expr):

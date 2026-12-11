@@ -19,7 +19,8 @@ dashboards that were removed in Grafana; delete those by hand.
 
 The Backups dashboard (`backups_dashboard.py`) is built in code: it shows the metrics of
 `modules/backup` per host and service (status table, time since the last success with a 26h line,
-archive size, durations per phase, upload bytes, run results over time, the timers' exit status).
+archive size, durations per phase, upload bytes, run results over time, the timers' exit status). Its
+storage and cost panels use the bucket inventory (`backup_gcs_*`) plus a forecast at full retention.
 Change the code, run `build backups`, then `push`. The repo is public: check an export for
 secrets before committing it.
 
