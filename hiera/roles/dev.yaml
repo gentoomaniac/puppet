@@ -119,6 +119,29 @@ backup::jobs:
       docker exec immich-postgres pg_dumpall --username=postgres --clean --if-exists >"$dump.tmp"
       mv "$dump.tmp" "$dump"
     post_command: rm -f /srv/immich/db-dump/immich.sql /srv/immich/db-dump/immich.sql.tmp
+  # Settings, users, issues and keys, not the data that exists elsewhere: the repositories are
+  # mirrored (data/git) and the release assets and LFS objects are re-created from GitHub (attachments, lfs). The
+  # database files are not listed one by one: tar takes no globs here and the -wal and -shm files
+  # only exist while Forgejo runs. Everything below data/gitea is kept unless excluded, so a new
+  # kind of data is backed up by default; the excluded ones are caches, queues and logs.
+  forgejo:
+    subvolume: /srv/forgejo
+    include: [data/gitea, data/ssh]
+    exclude:
+      - data/gitea/actions_artifacts
+      - data/gitea/actions_log
+      - data/gitea/attachments
+      - data/gitea/f3
+      - data/gitea/indexers
+      - data/gitea/lfs
+      - data/gitea/log
+      - data/gitea/packages
+      - data/gitea/queues
+      - data/gitea/repo-archive
+      - data/gitea/sessions
+      - data/gitea/tmp
+      - data/gitea/uploads
+    required: [data/gitea/gitea.db, data/gitea/conf/app.ini]
 
 docker::docker_users:
   - marco

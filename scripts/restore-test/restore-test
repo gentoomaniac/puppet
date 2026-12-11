@@ -52,6 +52,7 @@ image=$(python3 "$here/hiera-image.py" "$hiera_container")
 
 work=
 cleanup() {
+  if declare -F job_cleanup >/dev/null; then job_cleanup; fi
   podman rm -f "$container" >/dev/null 2>&1 || true
   if [[ -z $work ]]; then return; fi
   if $keep; then

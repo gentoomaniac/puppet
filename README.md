@@ -28,7 +28,7 @@ one self-contained archive (`tar | zstd | age`) to the outbox `/var/backups/outb
 (kept 3 days) next to a `.sha256` and a `.json` manifest, and uploads all three to a write-once
 GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes from the Vault key
 `secret_backup_gcs_key`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
-`vaultwarden`, bucket `gentoomaniac-service-backups`), the dev role too (jobs `trilium` and `immich`, the latter only the database as a SQL dump). Metrics are listed below.
+`vaultwarden`, bucket `gentoomaniac-service-backups`), the dev role too (jobs `trilium`, `forgejo` without repositories and release assets, and `immich` with only the database as a SQL dump). Metrics are listed below.
 
 ```yaml
 backup::age_recipients:
