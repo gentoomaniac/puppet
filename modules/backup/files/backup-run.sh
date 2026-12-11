@@ -86,6 +86,8 @@ declare -A metric_help=(
   [backup_size_bytes]="Size of the archive of the last successful backup run"
   [backup_files]="Number of files in the archive of the last successful backup run"
   [backup_last_archive_info]="1 with the archive of the last successful backup run"
+  [backup_stored_bytes]="Bytes a run left in the target, one series per archive (sum over the retention for the bucket size)"
+  [backup_retention_days]="Days the target keeps an archive of this job"
 )
 
 # Appends a sample to $content of the caller, after HELP and TYPE if it is the first
@@ -118,6 +120,11 @@ write_run_metrics() {
   if [[ -n $upload_success ]]; then
     add_sample backup_upload_success 'target="gcs"' "$upload_success"
     add_sample backup_upload_bytes 'target="gcs"' "$upload_bytes"
+    add_sample backup_retention_days 'target="gcs"' "$RETENTION_DAYS"
+    # Also after a failed upload: whatever arrived stays in the bucket until it expires
+    if ((upload_bytes > 0)); then
+      add_sample backup_stored_bytes "target=\"gcs\",file=\"$archive\"" "$upload_bytes"
+    fi
   fi
   if ((exit_code != 0)); then
     add_sample backup_last_failure_info "step=\"$step\"" 1

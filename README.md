@@ -83,6 +83,8 @@ writes no metrics, so it can't overwrite those of the run that holds the lock.
 | `backup_duration_seconds` | `phase` | `total`, `snapshot` (pre_command, snapshot), `archive` (required check, tar, zstd, age, publish) and `upload`; a failed run has the phases it reached |
 | `backup_upload_success` | `target="gcs"` | 1 or 0, only with a bucket and once the upload began |
 | `backup_upload_bytes` | `target="gcs"` | bytes uploaded in the last run; after a failure only the files that arrived |
+| `backup_stored_bytes` | `target="gcs"`, `file` | bytes a run left in the bucket, one series per archive; `sum(max_over_time(…[90d]))` is the bucket size |
+| `backup_retention_days` | `target="gcs"` | days the bucket keeps this job's archives |
 | `backup_last_failure_info` | `step` | 1 if the last run failed, absent after a success; `step` is `pre_command`, `snapshot`, `required`, `archive`, `publish`, `upload` or `post_command` |
 | `backup_last_success_timestamp_seconds` | | last successful run |
 | `backup_size_bytes`, `backup_files` | | size and file count of the last successful archive |
