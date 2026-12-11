@@ -61,10 +61,31 @@ The GCS upload needs only `curl`, `openssl` and `jq`. `backup-run` signs a JWT w
 service account, exchanges it for an access token (again for each file, as a token lasts an hour)
 and uploads each file (archive first) with `ifGenerationMatch=0`, then compares the `md5Hash` GCS
 returns with the file. The key, JWT and token only live in files in the staging dir and never in a
-command line. The service account needs only `roles/storage.objectCreator`: nothing is read or
-listed, and the locked retention policy prevents delete and overwrite. An upload is not retried,
-as the object may exist after a failed attempt. The upload is untested against the real bucket:
+command line. The service account needs `roles/storage.objectCreator` to upload; the locked retention policy
+prevents delete and overwrite. The bucket inventory below also needs `roles/storage.objectViewer`.
+
+An upload is not retried, as the object may exist after a failed attempt. The upload is untested against the real bucket:
 try it once.
+
+### Bucket inventory
+
+`backup::gcs_inventory: true` (set on the vault role, one host only: it lists the whole bucket)
+installs `/usr/local/bin/backup-gcs-inventory` and the timer `backup-gcs-inventory`, every 6 hours.
+It lists the bucket with a read-only token (`devstorage.read_only`, obtained like the upload token
+by `gcs_authorize` in `/usr/local/lib/backup/gcs-auth.sh`, which `backup-run` shares) and writes
+`backup_gcs_inventory.prom`. `host` and `service` are the first two parts of the object name;
+objects that don't follow `<host>/<service>/<file>` are counted under `host=""`, `service=""`.
+A failed run exports no object metrics, only `backup_gcs_inventory_success 0` and the time of the
+last good run, so old numbers never look current. `scripts/backup-inventory-test/test.sh` runs the
+script against a fake curl (pages, empty bucket, odd names, failure).
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `backup_gcs_bytes` | `host`, `service`, `storage_class` | bytes in the bucket, all files of the archives |
+| `backup_gcs_objects` | `host`, `service`, `storage_class` | number of objects |
+| `backup_gcs_oldest_timestamp_seconds`, `backup_gcs_newest_timestamp_seconds` | `host`, `service` | creation time of the oldest and newest object |
+| `backup_gcs_inventory_success` | | 1 or 0, last listing |
+| `backup_gcs_inventory_timestamp_seconds` | | last successful listing |
 
 To prove that a downloaded backup restores, run `scripts/restore-test/restore-test <archive>`. It
 starts the service in a container on the restored data, see `scripts/restore-test/README.md`.

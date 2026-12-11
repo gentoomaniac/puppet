@@ -23,7 +23,7 @@ def shell_script?(path)
 end
 
 def shell_scripts
-  (own_files('files/**/*') + Dir['scripts/restore-test/**/*']).select { |path| shell_script?(path) }
+  (own_files('files/**/*') + Dir['scripts/restore-test/**/*'] + Dir['scripts/backup-inventory-test/**/*']).select { |path| shell_script?(path) }
 end
 
 desc 'Run all lint and syntax checks'

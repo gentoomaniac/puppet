@@ -92,6 +92,8 @@ resources:
 # write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
 # (common/secret_backup_gcs_key)
 backup::gcs_bucket: gentoomaniac-service-backups
+# the one host that lists the whole bucket (needs roles/storage.objectViewer on it)
+backup::gcs_inventory: true
 backup::jobs:
   vault:
     subvolume: /srv/vault

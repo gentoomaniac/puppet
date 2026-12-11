@@ -17,6 +17,8 @@
 # @param age_recipients age public keys; every archive is readable by each of them.
 # @param gcs_bucket Bucket to upload to. Without it nothing is uploaded and the
 #   service-account key is not looked up.
+# @param gcs_inventory Also list the bucket every 6 hours and export what it holds
+#   (`backup::inventory`). Set it on one host only; needs `gcs_bucket`.
 # @param outbox Where the archives are published. A puller copies from here.
 # @param staging Where archives are built before they are published. Must be on
 #   the filesystem of the outbox, outside it, so a puller never sees partial files.
@@ -28,6 +30,7 @@ class backup (
   Hash[String[1], Hash] $jobs = {},
   Array[String[1]] $age_recipients = [],
   Optional[String[1]] $gcs_bucket = undef,
+  Boolean $gcs_inventory = false,
   Stdlib::Absolutepath $outbox = '/var/backups/outbox',
   Stdlib::Absolutepath $staging = '/var/backups/staging',
   Integer[1] $outbox_keep_days = 3,
@@ -93,6 +96,10 @@ class backup (
       show_diff => false,
       require   => File[$config_dir],
     }
+  }
+
+  if $gcs_inventory {
+    include backup::inventory
   }
 
   $jobs.each |$name, $params| {

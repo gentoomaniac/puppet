@@ -56,6 +56,29 @@ describe 'backup' do
     it { is_expected.to compile.and_raise_error(%r{needs backup::gcs_bucket}) }
   end
 
+  context 'with the bucket inventory' do
+    let(:params) { { 'gcs_bucket' => 'backups', 'gcs_inventory' => true } }
+
+    it { is_expected.to compile.with_all_deps }
+    it do
+      is_expected.to contain_timer('backup-gcs-inventory').with_command(
+        '/usr/local/bin/backup-gcs-inventory backups /etc/backup/gcs-key.json /var/lib/node_exporter/textfile',
+      )
+    end
+  end
+
+  context 'with the bucket inventory and no bucket' do
+    let(:params) { { 'gcs_inventory' => true } }
+
+    it { is_expected.to compile.and_raise_error(%r{gcs_inventory needs backup::gcs_bucket}) }
+  end
+
+  context 'without the bucket inventory' do
+    let(:params) { { 'gcs_bucket' => 'backups' } }
+
+    it { is_expected.not_to contain_timer('backup-gcs-inventory') }
+  end
+
   context 'with an absent job' do
     let(:jobs) { { 'vault' => { 'subvolume' => '/srv/vault', 'include' => ['.'], 'ensure' => 'absent' } } }
     let(:params) { { 'jobs' => jobs } }
