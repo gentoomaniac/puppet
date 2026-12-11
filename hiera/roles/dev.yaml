@@ -224,6 +224,44 @@ backup::jobs:
       docker exec immich-postgres pg_dumpall --username=postgres --clean --if-exists >"$dump.tmp"
       mv "$dump.tmp" "$dump"
     post_command: rm -f /srv/immich/db-dump/immich.sql /srv/immich/db-dump/immich.sql.tmp
+  # Calendars, contacts and documents, not what regenerates: the database as a SQL dump (like
+  # immich, see there), the config with the secrets and instance id, the user data and the apps
+  # and themes added later. The code of the image, the previews, the caches and the logs are not
+  # kept. Nextcloud is in maintenance mode from before the dump until right after the snapshot, so
+  # that the files and the database match; the instance is read-only for the few seconds that
+  # takes. post_command turns it off again on every path, also when the dump failed (only a kill
+  # -9 of the job leaves it on: `occ maintenance:mode --off`, and the next run refuses to start
+  # until then). A maintenance mode that an admin set (an upgrade, a restore) is not touched: the
+  # job fails instead, and a marker file tells post_command that the mode is the job's own.
+  # The config.php in the archive says maintenance mode is on. The archive has no Nextcloud code
+  # either, so a restore is a sequence, see "Restoring for real" in scripts/restore-test/README.md.
+  nextcloud:
+    subvolume: /srv/nextcloud
+    include: [db-dump, html/config, html/custom_apps, html/data, html/themes]
+    exclude:
+      # tar's `*` also matches `/`: stay under appdata_*, a user may have a folder named cache
+      - html/data/appdata_*/cache
+      - html/data/appdata_*/preview
+      - html/data/nextcloud.log*
+      - html/data/updater-*/backups
+    required: [db-dump/nextcloud.sql, html/config/config.php]
+    pre_command: |-
+      occ="docker exec --user www-data nextcloud php /var/www/html/occ"
+      marker=/srv/nextcloud/maintenance-by-backup
+      dump=/srv/nextcloud/db-dump/nextcloud.sql
+      rm -f "$marker" "$dump" "$dump.tmp"
+      [[ $($occ maintenance:mode) == *"currently disabled"* ]] || { echo "Nextcloud is in maintenance mode already" >&2; exit 1; }
+      touch "$marker"
+      $occ maintenance:mode --on
+      docker exec nextcloud-postgres pg_dumpall --username=nextcloud --clean --if-exists >"$dump.tmp"
+      mv "$dump.tmp" "$dump"
+    post_command: |-
+      occ="docker exec --user www-data nextcloud php /var/www/html/occ"
+      marker=/srv/nextcloud/maintenance-by-backup
+      status=0
+      if [[ -e $marker ]]; then $occ maintenance:mode --off || status=$?; fi
+      rm -f "$marker" /srv/nextcloud/db-dump/nextcloud.sql /srv/nextcloud/db-dump/nextcloud.sql.tmp
+      exit "$status"
   # Settings, users, issues and keys, not the data that exists elsewhere: the repositories are
   # mirrored (data/git) and the release assets and LFS objects are re-created from GitHub (attachments, lfs). The
   # database files are not listed one by one: tar takes no globs here and the -wal and -shm files
