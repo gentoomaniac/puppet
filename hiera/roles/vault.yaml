@@ -166,8 +166,11 @@ docker::run_instance::instance:
     image: vaultwarden/server:1.37.5
     env:
       - DOMAIN=https://vaultwarden.srv.gentoomaniac.net
-      # open until the family accounts exist, then set to false; the router is LAN-only
-      - SIGNUPS_ALLOWED=true
+      # no open registration: invite new accounts in the web vault (organisation → Members →
+      # Invite); the invited address may then sign up, and the owner confirms the member. Without
+      # SMTP no mail goes out, so tell the person to register with exactly that address. (The
+      # admin panel would need ADMIN_TOKEN, which is not set.)
+      - SIGNUPS_ALLOWED=false
       - SHOW_PASSWORD_HINT=false
     expose:
       - "80"
