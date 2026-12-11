@@ -2,6 +2,7 @@
 """Print the image of a container as production runs it, from hiera/roles/*.yaml.
 
 Usage: hiera-image.py CONTAINER
+Containers with `ensure: absent` are being removed and do not count.
 An image without a registry gets docker.io/, so podman needs no search registries.
 """
 import pathlib
@@ -24,7 +25,7 @@ def main():
     for path in sorted(ROLES_DIR.glob("*.yaml")):
         data = yaml.safe_load(path.read_text()) or {}
         instance = (data.get("docker::run_instance::instance") or {}).get(container)
-        if instance and "image" in instance:
+        if instance and "image" in instance and instance.get("ensure") != "absent":
             images.add(instance["image"])
     if len(images) != 1:
         sys.exit(f"hiera-image: expected one image for container '{container}' in {ROLES_DIR}, found {sorted(images)}")
