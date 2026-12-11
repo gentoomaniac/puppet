@@ -2,6 +2,8 @@
 
 DS = {"type": "prometheus", "uid": "bdx83b2uusrgga"}  # the Prometheus datasource on grafana.srv
 STALE_AFTER_SECONDS = 26 * 3600  # a nightly backup is late after this
+RETENTION = "90d"  # the bucket's retention and lifecycle; archives older than this are gone
+GCS_PRICE = "0.02"  # default USD per GiB-month (Standard); a dashboard variable overrides it
 
 
 def build():
@@ -24,8 +26,8 @@ def build():
         p.update(kw)
         return p
 
-    def stat(title, x, expr, unit="none", steps=None, desc=""):
-        return panel("stat", title, x, 0, 6, 4, [{"expr": expr, "instant": True, "range": False}],
+    def stat(title, x, expr, unit="none", steps=None, desc="", y=0):
+        return panel("stat", title, x, y, 6, 4, [{"expr": expr, "instant": True, "range": False}],
             description=desc,
             fieldConfig={"defaults": {"unit": unit, "color": {"mode": "thresholds"},
                 "thresholds": {"mode": "absolute", "steps": steps or [{"color": "green", "value": None}]}}, "overrides": []},
@@ -107,6 +109,26 @@ def build():
            'systemd_timer_last_run_exit_status{unit=~"backup-.*"}', "{{instance}} {{unit}}", "none"),
     ]
 
+    # Storage and cost. backup_stored_bytes has one series per uploaded archive, so the sum of every
+    # series seen within the retention is what the bucket holds (the lifecycle deletes older ones).
+    # The projection assumes one run a day: the last good archive times the retention in days.
+    STORED = f"max_over_time(backup_stored_bytes{GCS}[{RETENTION}])"
+    PROJECTED = f"backup_size_bytes{LABEL_FILTER} * on(host, service) group_left backup_retention_days{GCS}"
+    PER_GIB_MONTH = "/ 2^30 * $gcs_price"
+    panels.append({"id": 100, "type": "row", "title": "Storage and cost (GCS)", "collapsed": False,
+                   "gridPos": {"x": 0, "y": 41, "w": 24, "h": 1}, "panels": []})
+    panels += [
+        stat("Stored in GCS", 0, f"sum({STORED})", unit="bytes", y=42,
+             desc=f"Sum of the archives uploaded in the last {RETENTION}, i.e. what the bucket holds now"),
+        stat("Cost per month now", 6, f"sum({STORED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42,
+             desc="Stored bytes times the price variable (USD per GiB-month); storage only, no operations"),
+        stat("Stored at full retention", 12, f"sum({PROJECTED})", unit="bytes", y=42,
+             desc="Last good archive of each job times its retention in days: the steady state with daily runs"),
+        stat("Cost per month at full retention", 18, f"sum({PROJECTED}) {PER_GIB_MONTH}", unit="currencyUSD", y=42),
+        ts("Stored in GCS per service", 0, 46, 12, f"sum by (service) ({STORED})", "{{service}}", "bytes"),
+        ts("Estimated cost per month", 12, 46, 12, f"sum({STORED}) {PER_GIB_MONTH}", "now", "currencyUSD"),
+    ]
+
     def var(name, expr):
         return {"name": name, "label": name, "type": "query", "datasource": DS, "query": {"query": expr, "refId": name},
                 "definition": expr, "refresh": 2, "multi": True, "includeAll": True, "allValue": ".*",
@@ -115,6 +137,9 @@ def build():
     dash = {"uid": "backups", "title": "Backups", "tags": ["backup"], "timezone": "browser", "schemaVersion": 39,
             "refresh": "5m", "time": {"from": "now-7d", "to": "now"},
             "templating": {"list": [var("host", "label_values(backup_last_run_timestamp_seconds, host)"),
-                                    var("service", 'label_values(backup_last_run_timestamp_seconds{host=~"$host"}, service)')]},
+                                    var("service", 'label_values(backup_last_run_timestamp_seconds{host=~"$host"}, service)'),
+                                    {"name": "gcs_price", "label": "USD per GiB-month", "type": "textbox", "query": GCS_PRICE,
+                                     "current": {"text": GCS_PRICE, "value": GCS_PRICE}, "hide": 0,
+                                     "description": "Storage price of the bucket's class and region (Standard ~0.02, Coldline ~0.004)"}]},
             "panels": panels}
     return dash
