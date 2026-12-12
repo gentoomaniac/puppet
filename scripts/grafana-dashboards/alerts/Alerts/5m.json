@@ -81,7 +81,8 @@
       "keep_firing_for": "0s",
       "noDataState": "NoData",
       "notification_settings": {
-        "receiver": "Telegram"
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
       },
       "record": null,
       "ruleGroup": "5m",
