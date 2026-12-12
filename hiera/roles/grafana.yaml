@@ -46,6 +46,8 @@ resources:
         - Package[spot-price-fetcher]
         - File[/etc/spot-price-fetcher/db-password]
         - Postgresql::Grant[spot_price_fetcher on spot_price]
+        - Postgresql::Grant[spot_price_fetcher on consumption_estimate]
+        - Postgresql::Grant[spot_price_fetcher on consumption]
   btrfs::subvolume:
     "/srv/grafana":
       ensure: present
@@ -843,13 +845,14 @@ postgresql::roles:
     password: "%{lookup('secret_db_grafana_tariff')}"
     member_of:
       - tariff_editor
-  # the spot-price-fetcher timer; needs SELECT, INSERT, UPDATE on spot_price
+  # the spot-price-fetcher timer; needs SELECT, INSERT, UPDATE on spot_price and
+  # consumption_estimate, SELECT on consumption
   spot_price_fetcher:
     password: "%{lookup('secret_db_spot_price_fetcher')}"
 postgresql::databases:
   electricity:
     owner: electricity
-# spot_price is created by the electricity repo's migrations
+# these tables are created by the electricity repo's migrations (consumption_estimate by 017)
 postgresql::grants:
   spot_price_fetcher on spot_price:
     role: spot_price_fetcher
@@ -860,6 +863,24 @@ postgresql::grants:
       - SELECT
       - INSERT
       - UPDATE
+  # the fetcher copies the P1 meter's hourly kWh from Prometheus into consumption_estimate,
+  # because the provider's consumption export lags about a month; it only reads consumption
+  spot_price_fetcher on consumption_estimate:
+    role: spot_price_fetcher
+    database: electricity
+    tables:
+      - consumption_estimate
+    privileges:
+      - SELECT
+      - INSERT
+      - UPDATE
+  spot_price_fetcher on consumption:
+    role: spot_price_fetcher
+    database: electricity
+    tables:
+      - consumption
+    privileges:
+      - SELECT
 
 docker::networks::networks:
   web:
