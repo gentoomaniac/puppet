@@ -386,6 +386,503 @@
         "type": "prometheus",
         "uid": "bdx83b2uusrgga"
       },
+      "description": "From the TrueNAS API. Last scrub is empty while a scrub runs or after a resilver.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "AVAIL": {
+                        "color": "green",
+                        "index": 1
+                      },
+                      "DEGRADED": {
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "INUSE": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "ONLINE": {
+                        "color": "green",
+                        "index": 0
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last scrub"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Scrub errors"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Pool"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool) (truenas_pool_allocated_bytes / truenas_pool_size_bytes) * on (pool) group_right () max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool) (truenas_pool_size_bytes) * on (pool) group_right () max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool) (truenas_pool_free_bytes) * on (pool) group_right () max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool) (time() - truenas_pool_scrub_last_end_timestamp_seconds) * on (pool) group_right () max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool) (truenas_pool_scrub_errors) * on (pool) group_right () max by (pool, status) (truenas_pool_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "F"
+        }
+      ],
+      "title": "Pools",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true,
+              "host": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value #B": "Used",
+              "Value #C": "Size",
+              "Value #D": "Free",
+              "Value #E": "Last scrub",
+              "Value #F": "Scrub errors",
+              "pool": "Pool",
+              "status": "Status"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
+      "description": "The dashed lines are the alert limits",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "truenas_pool_allocated_bytes / truenas_pool_size_bytes",
+          "legendFormat": "{{pool}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Pool usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
+      "description": "Disks in pools. A long number as disk is the ZFS guid of a disk that is gone; single-disk vdevs are named by their guid too. Error counts are since the last zpool clear.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "AVAIL": {
+                        "color": "green",
+                        "index": 1
+                      },
+                      "DEGRADED": {
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "INUSE": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "ONLINE": {
+                        "color": "green",
+                        "index": 0
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Pool"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool, vdev, disk, status) (truenas_disk_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool, disk) (truenas_disk_errors{kind=\"read\"}) * on (pool, disk) group_right () max by (pool, vdev, disk, status) (truenas_disk_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool, disk) (truenas_disk_errors{kind=\"write\"}) * on (pool, disk) group_right () max by (pool, vdev, disk, status) (truenas_disk_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "bdx83b2uusrgga"
+          },
+          "expr": "max by (pool, disk) (truenas_disk_errors{kind=\"checksum\"}) * on (pool, disk) group_right () max by (pool, vdev, disk, status) (truenas_disk_status == 1)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "D"
+        }
+      ],
+      "title": "Disks",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true,
+              "host": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "Value #B": "Read errors",
+              "Value #C": "Write errors",
+              "Value #D": "Checksum errors",
+              "disk": "Disk",
+              "pool": "Pool",
+              "status": "Status",
+              "vdev": "Vdev"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bdx83b2uusrgga"
+      },
       "description": "cpu=total is the average over all cores",
       "fieldConfig": {
         "defaults": {
@@ -406,9 +903,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 23
       },
-      "id": 7,
+      "id": 10,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -458,9 +955,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 23
       },
-      "id": 8,
+      "id": 11,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -510,9 +1007,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 12
+        "y": 31
       },
-      "id": 9,
+      "id": 12,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -583,9 +1080,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 12
+        "y": 31
       },
-      "id": 10,
+      "id": 13,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -635,9 +1132,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 20
+        "y": 39
       },
-      "id": 11,
+      "id": 14,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -687,9 +1184,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 20
+        "y": 39
       },
-      "id": 12,
+      "id": 15,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -739,9 +1236,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 28
+        "y": 47
       },
-      "id": 13,
+      "id": 16,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -791,9 +1288,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 28
+        "y": 47
       },
-      "id": 14,
+      "id": 17,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -843,9 +1340,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 36
+        "y": 55
       },
-      "id": 15,
+      "id": 18,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -895,9 +1392,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 36
+        "y": 55
       },
-      "id": 16,
+      "id": 19,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -947,9 +1444,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 44
+        "y": 63
       },
-      "id": 17,
+      "id": 20,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -999,9 +1496,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 44
+        "y": 63
       },
-      "id": 18,
+      "id": 21,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1051,9 +1548,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 52
+        "y": 71
       },
-      "id": 19,
+      "id": 22,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1103,9 +1600,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 52
+        "y": 71
       },
-      "id": 20,
+      "id": 23,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1155,9 +1652,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 60
+        "y": 79
       },
-      "id": 21,
+      "id": 24,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1207,9 +1704,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 60
+        "y": 79
       },
-      "id": 22,
+      "id": 25,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1269,9 +1766,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 68
+        "y": 87
       },
-      "id": 23,
+      "id": 26,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1321,9 +1818,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 68
+        "y": 87
       },
-      "id": 24,
+      "id": 27,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1373,9 +1870,9 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 76
+        "y": 95
       },
-      "id": 25,
+      "id": 28,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1425,9 +1922,9 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 76
+        "y": 95
       },
-      "id": 26,
+      "id": 29,
       "options": {
         "legend": {
           "displayMode": "list",

@@ -1,12 +1,33 @@
-"""The TrueNAS dashboard (truenas_* metrics of the graphite-exporter on sto-grafana-b1), built in code.
+"""The TrueNAS dashboard, built in code.
 
-The metrics come from the Netdata exporter of TrueNAS SCALE; hiera/roles/grafana.yaml maps them.
+Pool, vdev and disk state come from truenas-exporter (job truenas-api, the TrueNAS API); the
+performance metrics from the Netdata exporter of TrueNAS SCALE through the graphite-exporter on
+sto-grafana-b1 (hiera/roles/grafana.yaml maps them).
 """
 
 DS = {"type": "prometheus", "uid": "bdx83b2uusrgga"}  # the Prometheus datasource on grafana.srv
 TOP_SERIES = 10  # services and cgroups shown per panel; the rest is noise
 DISK_TEMPERATURE_WARNING_CELSIUS = 45
 DISK_TEMPERATURE_CRITICAL_CELSIUS = 55
+# the same limits as the TrueNASPoolFilling / TrueNASPoolFull alert rules (Grafana only: folder Alerts,
+# group truenas)
+POOL_USED_WARNING = 0.8
+POOL_USED_CRITICAL = 0.9
+POOLS_HEIGHT = 19  # the pool row sits between the stats and the performance panels
+
+# The table merge joins rows on equal label columns, so every query of a table carries the same labels:
+# each value is multiplied by the status series (value 1), which brings its labels along.
+POOL_STATUS = "max by (pool, status) (truenas_pool_status == 1)"
+DISK_STATUS = "max by (pool, vdev, disk, status) (truenas_disk_status == 1)"
+
+
+def with_pool_status(expr):
+    return f"max by (pool) ({expr}) * on (pool) group_right () {POOL_STATUS}"
+
+
+def with_disk_status(expr):
+    """group_right: an in-use hot spare is listed under two vdevs, and each gets the disk's errors."""
+    return f"max by (pool, disk) ({expr}) * on (pool, disk) group_right () {DISK_STATUS}"
 
 # Netdata reports KiB/s and MiB, Grafana's IEC units want bytes
 KIB_TO_BYTES = " * 1024"
@@ -44,10 +65,40 @@ def build():
         """A time series of (expr, legend) pairs; defaults are merged into the field defaults."""
         custom = {"lineInterpolation": "linear", "fillOpacity": 30 if stack else 10, "showPoints": "never",
                   "stacking": {"mode": "normal" if stack else "none"}}
-        return panel("timeseries", title, x, y, 12, 8,
+        # y counts from the top of the performance panels, below the pool row
+        return panel("timeseries", title, x, y + POOLS_HEIGHT, 12, 8,
                      [{"expr": expr, "legendFormat": legend, "range": True} for expr, legend in targets], description=desc,
                      fieldConfig={"defaults": {"unit": unit, "custom": custom, **defaults}, "overrides": []},
                      options={"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi", "sort": "desc"}})
+
+    def table(title, x, y, w, h, targets, overrides, rename, desc="", sort=None):
+        """A table merged from instant queries by their common labels; rename maps field -> header.
+
+        The first query is the status one: its value is always 1, so its column is hidden.
+        """
+        exclude = {"Time": True, "job": True, "instance": True, "host": True, "Value #A": True}
+        return panel("table", title, x, y, w, h,
+                     [{"expr": expr, "format": "table", "instant": True, "range": False} for expr in targets],
+                     description=desc,
+                     fieldConfig={"defaults": {"custom": {"align": "auto"}}, "overrides": overrides},
+                     options={"showHeader": True, "cellHeight": "sm", "sortBy": sort or []},
+                     transformations=[{"id": "merge", "options": {}},
+                                      {"id": "organize", "options": {"excludeByName": exclude, "renameByName": rename}}])
+
+    def column(name, unit):
+        return {"matcher": {"id": "byName", "options": name}, "properties": [{"id": "unit", "value": unit}]}
+
+    def status_column(name):
+        """ONLINE green, DEGRADED orange, everything else (UNAVAIL, FAULTED, ...) red."""
+        colors = {"ONLINE": "green", "AVAIL": "green", "INUSE": "blue", "DEGRADED": "orange"}
+        return {"matcher": {"id": "byName", "options": name}, "properties": [
+            {"id": "custom.cellOptions", "value": {"type": "color-background"}},
+            {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}},
+            {"id": "mappings", "value": [{"type": "value", "options": {
+                v: {"color": c, "index": i} for i, (v, c) in enumerate(colors.items())}}]}]}
+
+    used_steps = [{"color": "green", "value": None}, {"color": "orange", "value": POOL_USED_WARNING},
+                  {"color": "red", "value": POOL_USED_CRITICAL}]
 
     panels = [
         stat("Uptime", 0, "truenas_uptime_seconds", unit="dtdurations"),
@@ -62,6 +113,47 @@ def build():
         stat("Hottest disk", 20, "max(truenas_disk_temperature_celsius)", unit="celsius",
              steps=[{"color": "green", "value": None}, {"color": "orange", "value": DISK_TEMPERATURE_WARNING_CELSIUS},
                     {"color": "red", "value": DISK_TEMPERATURE_CRITICAL_CELSIUS}]),
+    ]
+
+    panels += [
+        table("Pools", 0, 4, 12, 9, [
+            POOL_STATUS,
+            with_pool_status("truenas_pool_allocated_bytes / truenas_pool_size_bytes"),
+            with_pool_status("truenas_pool_size_bytes"),
+            with_pool_status("truenas_pool_free_bytes"),
+            with_pool_status("time() - truenas_pool_scrub_last_end_timestamp_seconds"),
+            with_pool_status("truenas_pool_scrub_errors"),
+        ], [status_column("Status"),
+            {"matcher": {"id": "byName", "options": "Used"}, "properties": [
+                {"id": "unit", "value": "percentunit"}, {"id": "min", "value": 0}, {"id": "max", "value": 1},
+                {"id": "thresholds", "value": {"mode": "absolute", "steps": used_steps}},
+                {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic"}}]},
+            column("Size", "bytes"), column("Free", "bytes"), column("Last scrub", "dtdurations"),
+            column("Scrub errors", "none")],
+            {"pool": "Pool", "status": "Status", "Value #B": "Used", "Value #C": "Size", "Value #D": "Free",
+             "Value #E": "Last scrub", "Value #F": "Scrub errors"},
+            desc="From the TrueNAS API. Last scrub is empty while a scrub runs or after a resilver.",
+            sort=[{"displayName": "Pool", "desc": False}]),
+        panel("timeseries", "Pool usage", 12, 4, 12, 9,
+              [{"expr": "truenas_pool_allocated_bytes / truenas_pool_size_bytes", "legendFormat": "{{pool}}", "range": True}],
+              description="The dashed lines are the alert limits",
+              fieldConfig={"defaults": {"unit": "percentunit", "min": 0, "max": 1,
+                                        "thresholds": {"mode": "absolute", "steps": used_steps},
+                                        "custom": {"showPoints": "never", "fillOpacity": 0,
+                                                   "thresholdsStyle": {"mode": "dashed"}}}, "overrides": []},
+              options={"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi", "sort": "desc"}}),
+        table("Disks", 0, 13, 24, 10, [
+            DISK_STATUS,
+            with_disk_status('truenas_disk_errors{kind="read"}'),
+            with_disk_status('truenas_disk_errors{kind="write"}'),
+            with_disk_status('truenas_disk_errors{kind="checksum"}'),
+        ], [status_column("Status")],
+            {"pool": "Pool", "vdev": "Vdev", "disk": "Disk", "status": "Status",
+             "Value #B": "Read errors", "Value #C": "Write errors", "Value #D": "Checksum errors"},
+            desc="Disks in pools. A long number as disk is the ZFS guid of a disk that is gone; single-disk vdevs "
+                 "are named by their guid too. Error counts are since "
+                 "the last zpool clear.",
+            sort=[{"displayName": "Pool", "desc": False}]),
     ]
 
     panels += [

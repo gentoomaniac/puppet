@@ -31,4 +31,5 @@ restarted since the rollout (live), a zone table, records per zone and rollouts 
 The TrueNAS dashboard (`truenas_dashboard.py`, `build truenas`, uid `ruU9VdNMk`) shows the
 `truenas_*` metrics of the graphite-exporter that receives the Netdata export of TrueNAS SCALE
 (mapped in `hiera/roles/grafana.yaml`): CPU, memory, ZFS ARC, disks, network per interface, NFS,
-services and the cgroups of VMs and containers.
+services and the cgroups of VMs and containers. Above those sit pool health, fill level, scrubs and
+the status and error counts of each disk, from truenas-exporter (job `truenas-api`, the TrueNAS API).
