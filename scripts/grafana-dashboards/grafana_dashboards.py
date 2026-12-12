@@ -2,7 +2,7 @@
 """Back up and publish the Grafana dashboards of grafana.srv.gentoomaniac.net.
 
   export          save every dashboard to dashboards/<uid>.json (the backup in this repo)
-  build NAME      write dashboards/<uid>.json of a dashboard built in code (backups, dns-zones)
+  build NAME      write dashboards/<uid>.json of a dashboard built in code (backups, dns-zones, truenas)
   push FILE...    create or overwrite dashboards from saved JSON files
 
 The token is a Grafana service-account token (Editor) from $GRAFANA_TOKEN or ~/.grafana_sa.
@@ -18,12 +18,13 @@ import urllib.request
 
 import backups_dashboard
 import dns_dashboard
+import truenas_dashboard
 
 GRAFANA_URL = os.environ.get('GRAFANA_URL', 'https://grafana.srv.gentoomaniac.net')
 DASHBOARD_DIR = pathlib.Path(__file__).resolve().parent / 'dashboards'
 # instance-specific fields that change on every save; left out so diffs show real changes
 VOLATILE_FIELDS = ('id', 'version', 'iteration')
-BUILT_DASHBOARDS = {'backups': backups_dashboard, 'dns-zones': dns_dashboard}
+BUILT_DASHBOARDS = {'backups': backups_dashboard, 'dns-zones': dns_dashboard, 'truenas': truenas_dashboard}
 
 
 def token():
