@@ -8,7 +8,7 @@ its own database; these files are a copy for restores and diffs, not provisionin
 python3 -m venv .venv
 .venv/bin/pip install -e scripts/grafana-dashboards
 .venv/bin/grafana-dashboards export          # refresh dashboards/ from Grafana, then commit
-.venv/bin/grafana-dashboards build backups   # regenerate dashboards/backups.json (or: build dns-zones, build truenas)
+.venv/bin/grafana-dashboards build backups   # regenerate dashboards/backups.json (or: build dns-zones, build truenas, build vault)
 .venv/bin/grafana-dashboards push scripts/grafana-dashboards/dashboards/backups.json
 ```
 
@@ -33,6 +33,12 @@ The TrueNAS dashboard (`truenas_dashboard.py`, `build truenas`, uid `ruU9VdNMk`)
 (mapped in `hiera/roles/grafana.yaml`): CPU, memory, ZFS ARC, disks, network per interface, NFS,
 services and the cgroups of VMs and containers. Above those sit pool health, fill level, scrubs and
 the status and error counts of each disk, from truenas-exporter (job `truenas-api`, the TrueNAS API).
+
+The Vault dashboard (`vault_dashboard.py`, `build vault`, uid `vaults`) shows Vault's telemetry (job
+`vault`): seal state, requests and latency per route, tokens, kv secrets per mount and the runtime.
+The last section counts reads per secret and caller from `vault_secret_requests_total` (Vector on the
+Vault host, see the main README, "Vault metrics and audit log"); it stays empty until the audit
+device is enabled.
 
 ## Alert rules
 
