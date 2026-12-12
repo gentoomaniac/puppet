@@ -1,5 +1,7 @@
 # Local change: mask the returned secrets in Puppet's log output.
 require_relative '../../puppet_x/hiera_vault/redactor'
+# Local change: fail on a missing, field-less or empty secret instead of using "".
+require_relative '../../puppet_x/hiera_vault/strict_secrets'
 
 Puppet::Functions.create_function(:hiera_vault) do
 
@@ -142,6 +144,7 @@ Puppet::Functions.create_function(:hiera_vault) do
       end
 
       answer = nil
+      read_errors = []
 
       if options['mounts']['generic']
         raise ArgumentError, "[hiera-vault] generic is no longer valid - change to kv"
@@ -177,10 +180,16 @@ Puppet::Functions.create_function(:hiera_vault) do
               response = $hiera_vault_client.logical.read(path)
               next if response.nil?
               secret = version == :v1 ? response.data : response.data[:data]
-            rescue Vault::HTTPConnectionError
-              context.explain { "[hiera-vault] Could not connect to read secret: #{secretpath}" }
+            # Local change: a secret that can't be read must fail the run, not become undef.
+            rescue Vault::HTTPConnectionError => e
+              raise Puppet::DataBinding::LookupError, "[hiera-vault] Could not connect to Vault to read key '#{key}' at #{path}: #{e.message}"
             rescue Vault::HTTPError => e
-              context.explain { "[hiera-vault] Could not read secret #{secretpath}: #{e.errors.join("\n").rstrip}" }
+              # A candidate path that doesn't exist is normal. Other client errors (403 ...) are
+              # raised below if no path has the secret, as the paths are only guesses (v1/v2).
+              next if e.code == 404
+              raise Puppet::DataBinding::LookupError, "[hiera-vault] Vault failed to read key '#{key}' at #{path}: HTTP #{e.code}" if e.code.to_i >= 500
+
+              read_errors << "#{path}: HTTP #{e.code} #{e.errors.join(' ').rstrip}"
             end
           end
 
@@ -215,6 +224,10 @@ Puppet::Functions.create_function(:hiera_vault) do
         end
 
         break unless answer.nil?
+      end
+
+      if answer.nil? && !read_errors.empty?
+        raise Puppet::DataBinding::LookupError, "[hiera-vault] Key '#{key}' not found on any readable path (denied: #{read_errors.join('; ')})"
       end
 
       answer = context.not_found if answer.nil?

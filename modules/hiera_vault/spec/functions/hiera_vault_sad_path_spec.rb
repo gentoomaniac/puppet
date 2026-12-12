@@ -104,8 +104,9 @@ describe FakeFunction do
             vault_token_tmpfile = Tempfile.open('w')
             vault_token_tmpfile.puts('not-valid-token')
             vault_token_tmpfile.close
+            # Local change: a secret that can't be read raises instead of being reported by explain.
             expect { function.lookup_key('test_key', vault_options.merge({'token' => vault_token_tmpfile.path}), context) }.
-              to output(/Could not read secret .+ permission denied/).to_stdout
+              to raise_error(Puppet::DataBinding::LookupError, /Key 'test_key' not found on any readable path.+permission denied/)
           end
         end
 

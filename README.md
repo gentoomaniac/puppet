@@ -34,6 +34,23 @@ the bare `vault::foo` returns the whole hash. Puppet asks the backend for the ro
 Where hiera data only names a key for a module to look up (`traefik::certificates`), the name
 includes the field.
 
+### Failing lookups
+
+A `vault::` lookup never ends up as an empty string; the Puppet run fails with an error naming the
+key (never the value) when
+
+- Vault can't be reached, answers with a server error (5xx), or denies access (403) and no other
+  candidate path has the secret (`hiera_vault.rb` raises; a 404 on one candidate path is normal, as
+  the backend tries kv v2 and v1 paths of every mount path),
+- the secret does not exist, or lacks the field (`vault::foo.nofield`),
+- the field is an empty string or nil.
+
+Puppet alone would not fail in the interpolation form `%{lookup('vault::foo.value')}`: it looks keys
+up with the default `''`. `puppet_x/hiera_vault/strict_secrets.rb` removes that default for keys
+that start with `vault::`, which also makes `lookup()` in manifests reject empty values. The hook is
+installed when the backend is first loaded; `site.pp` looks up `classes` first, so it is in place
+before any `vault::` key is read.
+
 ### Renaming the secrets (one-time migration)
 
 The Vault secrets used to be named `secret_<name>` and had a default field. Rename them in this order:
