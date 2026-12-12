@@ -32,6 +32,24 @@ The field of a secret that holds a single string is called `value`:
 `confine_to_keys` still matches. Where hiera data only names a key for a module to look up
 (`traefik::certificates`), the name includes the field.
 
+### Masking in logs
+
+Every string the backend returns (also inside hashes and arrays) is registered in
+`modules/hiera_vault/lib/puppet_x/hiera_vault/redactor.rb`, and Puppet replaces it with `********`
+in log messages (file diffs, changed-property messages, `-vvv` output) and in the messages stored in
+`last_run_report.yaml`. Of a multi-line value each line of 8 or more characters is masked too, as
+diffs print line by line, and so is the JSON-escaped form of each value.
+
+Limits:
+
+- Values shorter than 4 characters are not masked, so `1` or `yes` don't vanish from the output.
+- Other encodings of a value (base64, URL-encoding, ...) are not masked.
+- A value copied into a file is of course still in that file.
+- `puppet lookup` and `--explain` print values by design. The debug explain output formats values
+  with `%p`, which can escape characters such as `'` and `$`, so a secret containing them is not
+  masked there.
+- To hide a whole resource property, use Puppet's `Sensitive`.
+
 ## Backups
 
 The `backup` module makes full, encrypted backups of btrfs subvolumes. Every run of a job writes

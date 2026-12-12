@@ -1,3 +1,6 @@
+# Local change: mask the returned secrets in Puppet's log output.
+require_relative '../../puppet_x/hiera_vault/redactor'
+
 Puppet::Functions.create_function(:hiera_vault) do
 
   begin
@@ -215,6 +218,8 @@ Puppet::Functions.create_function(:hiera_vault) do
       end
 
       answer = context.not_found if answer.nil?
+      # Local change: not_found throws, so only real answers get here.
+      PuppetX::HieraVault::Redactor.register(answer)
       $hiera_vault_shutdown.call
       return answer
     end
