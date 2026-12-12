@@ -639,6 +639,15 @@
               "instance": true,
               "job": true
             },
+            "indexByName": {
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "pool": 0,
+              "status": 1
+            },
             "renameByName": {
               "Value #B": "Used",
               "Value #C": "Size",
@@ -863,6 +872,15 @@
               "host": true,
               "instance": true,
               "job": true
+            },
+            "indexByName": {
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "disk": 2,
+              "pool": 0,
+              "status": 3,
+              "vdev": 1
             },
             "renameByName": {
               "Value #B": "Read errors",

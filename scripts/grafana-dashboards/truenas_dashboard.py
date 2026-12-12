@@ -72,7 +72,8 @@ def build():
                      options={"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi", "sort": "desc"}})
 
     def table(title, x, y, w, h, targets, overrides, rename, desc="", sort=None):
-        """A table merged from instant queries by their common labels; rename maps field -> header.
+        """A table merged from instant queries by their common labels; rename maps field -> header, in
+        column order.
 
         The first query is the status one: its value is always 1, so its column is hidden.
         """
@@ -83,7 +84,8 @@ def build():
                      fieldConfig={"defaults": {"custom": {"align": "auto"}}, "overrides": overrides},
                      options={"showHeader": True, "cellHeight": "sm", "sortBy": sort or []},
                      transformations=[{"id": "merge", "options": {}},
-                                      {"id": "organize", "options": {"excludeByName": exclude, "renameByName": rename}}])
+                                      {"id": "organize", "options": {"excludeByName": exclude, "renameByName": rename,
+                                                                  "indexByName": {f: i for i, f in enumerate(rename)}}}])
 
     def column(name, unit):
         return {"matcher": {"id": "byName", "options": name}, "properties": [{"id": "unit", "value": unit}]}
