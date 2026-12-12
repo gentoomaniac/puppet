@@ -10,7 +10,9 @@ hierarchy:
     lookup_key: hiera_vault
     options:
       confine_to_keys:
-        - "^secret_.*"
+        - "^vault::.*"
+      strip_from_keys:
+        - "^vault::"
       ssl_verify: false
       address: https://vault.srv.gentoomaniac.net
       mounts:

@@ -175,7 +175,7 @@ resources:
       mode: "0600"
       content: |
         {
-          "key": "%{lookup('secret_unseal_token.value')}"
+          "key": "%{lookup('vault::unseal_token.value')}"
         }
       require: Btrfs::Subvolume[/srv/vault]
     # vaultwarden runs as root in the container
@@ -206,7 +206,7 @@ resources:
 # nightly encrypted full backups; for vault, secret.json (the unseal key) stays out on purpose,
 # it must never sit next to the data it unseals
 # write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
-# (common/secret_backup_gcs_key)
+# (Vault `puppet/common/backup_gcs_key`, hiera `vault::backup_gcs_key.value`)
 backup::gcs_bucket: gentoomaniac-service-backups
 # the one host that lists the whole bucket (needs roles/storage.objectViewer on it)
 backup::gcs_inventory: true
@@ -231,8 +231,8 @@ docker::networks::networks:
 
 traefik::certificates:
   srv_gentoomaniac_net:
-    cert: secret_srv_gentoomaniac_net_cert.value
-    key: secret_srv_gentoomaniac_net_key.value
+    cert: vault::srv_gentoomaniac_net_cert.value
+    key: vault::srv_gentoomaniac_net_key.value
 traefik::default_certificate: srv_gentoomaniac_net
 traefik::entrypoints:
   websecure: ":443"

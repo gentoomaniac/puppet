@@ -18,19 +18,32 @@ bundle exec rake spec   # compile the catalog of every host in hiera/mac/
 
 `spec` installs `puppetlabs-host_core` into `spec/fixtures/modules` (needs network) and compiles
 `manifests/site.pp` with the real hiera hierarchy, minus the Vault level, which is replaced by
-dummy values for every `secret_*` key. Facts are faked from the MAC file of each host. Classes
+dummy values for every `vault::*` key. Facts are faked from the MAC file of each host. Classes
 that no role uses yet get their own test in `spec/classes/`.
 
 ## Vault secrets
 
-Hiera keys that start with `secret_` are read from Vault by the `hiera_vault` backend (`hiera.yaml`).
-A Vault secret is a map of fields and the backend returns all of it, so a lookup always names the
-field with a dotted key: `lookup('secret_foo.username')` or `%{lookup('secret_foo.username')}`.
-The field of a secret that holds a single string is called `value`:
-`%{lookup('secret_nextcloud_db_password.value')}`. There is no default field; a lookup of the bare
-`secret_foo` returns the whole hash. Puppet asks the backend for the root key `secret_foo`, so
-`confine_to_keys` still matches. Where hiera data only names a key for a module to look up
-(`traefik::certificates`), the name includes the field.
+Hiera keys that start with `vault::` are read from Vault by the `hiera_vault` backend
+(`hiera.yaml`): `vault::<name>` reads the secret `<name>` of the `puppet` kv mount, in `fqdn/<fqdn>/`,
+`role/<role>/` or `common/`. A Vault secret is a map of fields and the backend returns all of it, so
+a lookup always names the field with a dotted key: `lookup('vault::foo.username')` or
+`%{lookup('vault::foo.username')}`. The field of a secret that holds a single string is called
+`value`: `%{lookup('vault::nextcloud_db_password.value')}`. There is no default field; a lookup of
+the bare `vault::foo` returns the whole hash. Puppet asks the backend for the root key `vault::foo`
+(not for `vault::foo.username`), so `confine_to_keys` matches and `strip_from_keys` removes the prefix.
+Where hiera data only names a key for a module to look up (`traefik::certificates`), the name
+includes the field.
+
+### Renaming the secrets (one-time migration)
+
+The Vault secrets used to be named `secret_<name>` and had a default field. Rename them in this order:
+
+1. Run `scripts/vault-rename-secrets.sh --dry-run`, then `scripts/vault-rename-secrets.sh`. It copies
+   every `secret_<name>` under `common`, `role/*` and `fqdn/*` to `<name>`, all fields, and never
+   overwrites or deletes.
+2. Merge and deploy this change.
+3. After a good Puppet run on every host, run `scripts/vault-rename-secrets.sh --delete-old`. It
+   soft-deletes (`vault kv undelete` reverts) each `secret_<name>` whose copy has identical data.
 
 ### Masking in logs
 
@@ -56,7 +69,7 @@ The `backup` module makes full, encrypted backups of btrfs subvolumes. Every run
 one self-contained archive (`tar | zstd | age`) to the outbox `/var/backups/outbox/<host>/<job>/`
 (kept 3 days) next to a `.sha256` and a `.json` manifest, and uploads all three to a write-once
 GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes from the Vault key
-`secret_backup_gcs_key`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
+`backup_gcs_key`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
 `vaultwarden`, bucket `gentoomaniac-service-backups`), the dev role too (jobs `trilium`, `forgejo` without repositories and release assets, `immich` with only the database as a SQL dump, and `nextcloud` with a SQL dump, config and user data, taken in maintenance mode). Metrics are listed below.
 
 ```yaml

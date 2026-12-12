@@ -198,7 +198,7 @@ hostbase::puppet_cron::repo_url: https://github.com/gentoomaniac/puppet.git
 
 # nightly encrypted full backups
 # write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
-# (common/secret_backup_gcs_key)
+# (Vault `puppet/common/backup_gcs_key`, hiera `vault::backup_gcs_key.value`)
 backup::gcs_bucket: gentoomaniac-service-backups
 backup::jobs:
   # SQLite in WAL mode: the btrfs snapshot is crash-consistent, which SQLite recovers from like a power cut
@@ -291,11 +291,11 @@ docker::docker_users:
 
 traefik::certificates:
   srv_gentoomaniac_net:
-    cert: secret_srv_gentoomaniac_net_cert.value
-    key: secret_srv_gentoomaniac_net_key.value
+    cert: vault::srv_gentoomaniac_net_cert.value
+    key: vault::srv_gentoomaniac_net_key.value
   gentoomaniac_net:
-    cert: secret_gentoomaniac_net_cert.value
-    key: secret_gentoomaniac_net_key.value
+    cert: vault::gentoomaniac_net_cert.value
+    key: vault::gentoomaniac_net_key.value
 traefik::default_certificate: srv_gentoomaniac_net
 traefik::entrypoints:
   websecure: ":443"
@@ -482,7 +482,7 @@ docker::run_instance::instance:
     env:
       - MACHINE_LEARNING_MODEL_REVISION=v2
       # unused by the ML service itself, kept for parity with upstream's shared .env
-      - DB_PASSWORD=%{lookup('secret_immich_db_password.value')}
+      - DB_PASSWORD=%{lookup('vault::immich_db_password.value')}
       - DB_USERNAME=postgres
       - DB_DATABASE_NAME=immich
     extra_parameters:
@@ -500,7 +500,7 @@ docker::run_instance::instance:
     service_provider: systemd
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     env:
-      - POSTGRES_PASSWORD=%{lookup('secret_immich_db_password.value')}
+      - POSTGRES_PASSWORD=%{lookup('vault::immich_db_password.value')}
       - POSTGRES_USER=postgres
       - POSTGRES_DB=immich
       - POSTGRES_INITDB_ARGS=--data-checksums
@@ -535,7 +535,7 @@ docker::run_instance::instance:
     env:
       # the container names above instead of compose's "database"/"redis" service names
       - DB_HOSTNAME=immich-postgres
-      - DB_PASSWORD=%{lookup('secret_immich_db_password.value')}
+      - DB_PASSWORD=%{lookup('vault::immich_db_password.value')}
       - DB_USERNAME=postgres
       - DB_DATABASE_NAME=immich
       - REDIS_HOSTNAME=immich-redis
@@ -587,9 +587,9 @@ docker::run_instance::instance:
       - POSTGRES_HOST=nextcloud-postgres
       - POSTGRES_DB=nextcloud
       - POSTGRES_USER=nextcloud
-      - POSTGRES_PASSWORD=%{lookup('secret_nextcloud_db_password.value')}
+      - POSTGRES_PASSWORD=%{lookup('vault::nextcloud_db_password.value')}
       - NEXTCLOUD_ADMIN_USER=admin
-      - NEXTCLOUD_ADMIN_PASSWORD=%{lookup('secret_nextcloud_admin_password.value')}
+      - NEXTCLOUD_ADMIN_PASSWORD=%{lookup('vault::nextcloud_admin_password.value')}
       # the container name is for Collabora's callbacks, see /etc/nextcloud/hooks/10-settings.sh
       - NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.srv.gentoomaniac.net nextcloud
       - REDIS_HOST=nextcloud-redis
@@ -637,7 +637,7 @@ docker::run_instance::instance:
     image: postgres:17.12-alpine
     env:
       - POSTGRES_USER=nextcloud
-      - POSTGRES_PASSWORD=%{lookup('secret_nextcloud_db_password.value')}
+      - POSTGRES_PASSWORD=%{lookup('vault::nextcloud_db_password.value')}
       - POSTGRES_DB=nextcloud
     extra_parameters:
       - --restart=unless-stopped

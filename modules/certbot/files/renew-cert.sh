@@ -51,7 +51,7 @@ simpledomain="${domain//\*./}"
 cert_path="/srv/certbot-${normalized}/data/live/${simpledomain}"
 cert_file="${cert_path}/fullchain.pem"
 key_file="${cert_path}/privkey.pem"
-vault_path="puppet/common/secret_${normalized}"
+vault_path="puppet/common/${normalized}"
 
 # missing, or valid for less than 30 days
 if [ ! -e "${cert_file}" ] || ! openssl x509 -checkend 2592000 -noout -in "${cert_file}" >/dev/null; then

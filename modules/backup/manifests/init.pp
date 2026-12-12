@@ -92,7 +92,7 @@ class backup (
       owner     => 'root',
       group     => 'root',
       mode      => '0600',
-      content   => Sensitive(lookup('secret_backup_gcs_key.value')),
+      content   => Sensitive(lookup('vault::backup_gcs_key.value')),
       show_diff => false,
       require   => File[$config_dir],
     }
