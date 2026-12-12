@@ -1,0 +1,175 @@
+{
+  "folderUid": "cg13zisuwxkw0c",
+  "interval": 60,
+  "title": "vault",
+  "rules": [
+    {
+      "annotations": {
+        "summary": "Vault metrics have not been scraped for 10 min",
+        "description": "Vault is down or unreachable through Traefik. The vault-unseal timer retries every 5 minutes."
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "min(up{job=\"vault\"})",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    1
+                  ],
+                  "type": "lt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "10m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "Alerting",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "vault",
+      "title": "VaultDown",
+      "uid": "vault-down"
+    },
+    {
+      "annotations": {
+        "summary": "Vault is sealed",
+        "description": "The vault-unseal timer on the Vault host retries every 5 minutes; if it keeps failing, check the unseal key."
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "min(vault_core_unsealed)",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    1
+                  ],
+                  "type": "lt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "10m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "vault",
+      "title": "VaultSealed",
+      "uid": "vault-sealed"
+    }
+  ]
+}
