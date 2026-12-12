@@ -32,6 +32,7 @@ resources:
         --db-dsn postgresql://spot_price_fetcher@127.0.0.1:5432/electricity?sslmode=disable
         --db-password-file /etc/spot-price-fetcher/db-password
         --pushgateway-url https://pushgateway.srv.gentoomaniac.net
+        --prometheus-url http://prometheus.srv.gentoomaniac.net:9090
       on_calendar:
         - "*-*-* 11:00:00 Europe/Stockholm"
         - "*-*-* 16:00:00 Europe/Stockholm"
