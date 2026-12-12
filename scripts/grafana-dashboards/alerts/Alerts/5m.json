@@ -1,0 +1,93 @@
+{
+  "folderUid": "cg13zisuwxkw0c",
+  "interval": 300,
+  "rules": [
+    {
+      "annotations": {
+        "__dashboardUid__": "ee55k5xvj6rk0a",
+        "__panelId__": "3",
+        "description": "This could be caused by a frozen hose. Running the pump in that case might damage it.",
+        "summary": "Pump is still running after 15 min"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "shelly_power_current{name=\"Shelly Plug S Pump\", hostname=\"shellyplug-s-80646F813C95\"}",
+            "instant": true,
+            "intervalMs": 1000,
+            "legendFormat": "{{name}}",
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "expression",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "15m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "NoData",
+      "notification_settings": {
+        "receiver": "Telegram"
+      },
+      "record": null,
+      "ruleGroup": "5m",
+      "title": "WaterpumpRunningTooLong",
+      "uid": "bg140ocnu07i8e"
+    }
+  ],
+  "title": "5m"
+}

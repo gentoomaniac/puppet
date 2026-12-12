@@ -33,3 +33,12 @@ The TrueNAS dashboard (`truenas_dashboard.py`, `build truenas`, uid `ruU9VdNMk`)
 (mapped in `hiera/roles/grafana.yaml`): CPU, memory, ZFS ARC, disks, network per interface, NFS,
 services and the cgroups of VMs and containers. Above those sit pool health, fill level, scrubs and
 the status and error counts of each disk, from truenas-exporter (job `truenas-api`, the TrueNAS API).
+
+## Alert rules
+
+`export-alerts` saves every alert rule group to `alerts/<folder>/<group>.json`; `push-alerts FILE...`
+writes groups back (`PUT` per group: the file is the whole group, so a rule missing from it is deleted
+in Grafana, and its interval is the group's evaluation interval). Rules stay editable in the UI; after
+editing one there, run `export-alerts` and commit the diff. The folder must exist in Grafana.
+Contact points and notification policies are not exported: the Telegram contact point holds the bot
+token, and this repo is public. Rules route to it by name (`notification_settings.receiver`).

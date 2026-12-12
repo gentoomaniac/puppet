@@ -1,0 +1,515 @@
+{
+  "folderUid": "cg13zisuwxkw0c",
+  "interval": 60,
+  "rules": [
+    {
+      "annotations": {
+        "description": "ZFS error counts since the last zpool clear; clear them once handled, or this keeps firing.",
+        "summary": "Disk {{ $labels.disk }} in {{ $labels.pool }} has {{ $labels.kind }} errors"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "max by (pool, disk, kind) (truenas_disk_errors)",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "5m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASDiskErrors",
+      "uid": "bg720qblccdmof"
+    },
+    {
+      "annotations": {
+        "description": "A long number as disk is the ZFS guid of a disk that is gone.",
+        "summary": "Disk {{ $labels.disk }} in {{ $labels.pool }}/{{ $labels.vdev }} is {{ $labels.status }}"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "max by (pool, vdev, disk, status) (truenas_disk_status{status!~\"ONLINE|AVAIL|INUSE\"})",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "5m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASDiskNotOnline",
+      "uid": "bg720qbf63ev4f"
+    },
+    {
+      "annotations": {
+        "description": "No pool data: the other TrueNAS alerts are blind until this is fixed.",
+        "summary": "truenas-exporter can't read the TrueNAS API"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "max(truenas_up{job=\"truenas-api\"})",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    1
+                  ],
+                  "type": "lt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "10m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "Alerting",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASExporterDown",
+      "uid": "ag720qc364agwa"
+    },
+    {
+      "annotations": {
+        "summary": "Pool {{ $labels.pool }} on the NAS is above 80% full"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "truenas_pool_allocated_bytes / truenas_pool_size_bytes",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0.8
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "30m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "labels": {
+        "severity": "warning"
+      },
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASPoolFilling",
+      "uid": "cg720qbrg3g1sa"
+    },
+    {
+      "annotations": {
+        "summary": "Pool {{ $labels.pool }} on the NAS is above 90% full"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "truenas_pool_allocated_bytes / truenas_pool_size_bytes",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0.9
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "30m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "labels": {
+        "severity": "critical"
+      },
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASPoolFull",
+      "uid": "dg720qbxmcetcf"
+    },
+    {
+      "annotations": {
+        "description": "TrueNAS reports the pool as not healthy. See which vdev/disk in the TrueNAS dashboard or Storage in the TrueNAS UI.",
+        "summary": "Pool {{ $labels.pool }} on the NAS is {{ $labels.status }}"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "max by (pool, status) (truenas_pool_status == 1) * on (pool) group_left () (1 - truenas_pool_healthy)",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    0
+                  ],
+                  "type": "gt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "5m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "truenas",
+      "title": "TrueNASPoolUnhealthy",
+      "uid": "eg720qb5404qod"
+    }
+  ],
+  "title": "truenas"
+}
