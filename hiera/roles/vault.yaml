@@ -175,7 +175,7 @@ resources:
       mode: "0600"
       content: |
         {
-          "key": "%{lookup('secret_unseal_token')}"
+          "key": "%{lookup('secret_unseal_token.value')}"
         }
       require: Btrfs::Subvolume[/srv/vault]
     # vaultwarden runs as root in the container
@@ -231,8 +231,8 @@ docker::networks::networks:
 
 traefik::certificates:
   srv_gentoomaniac_net:
-    cert: secret_srv_gentoomaniac_net_cert
-    key: secret_srv_gentoomaniac_net_key
+    cert: secret_srv_gentoomaniac_net_cert.value
+    key: secret_srv_gentoomaniac_net_key.value
 traefik::default_certificate: srv_gentoomaniac_net
 traefik::entrypoints:
   websecure: ":443"

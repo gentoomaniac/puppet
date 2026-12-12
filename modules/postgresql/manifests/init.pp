@@ -16,7 +16,7 @@
 #     - 5432:5432/tcp
 #   postgresql::roles:
 #     electricity:
-#       password: "%{lookup('secret_db_electricity')}"
+#       password: "%{lookup('secret_db_electricity.value')}"
 #   postgresql::databases:
 #     electricity:
 #       owner: electricity

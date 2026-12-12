@@ -16,7 +16,7 @@ define certbot::cert (
 
   file  { "/srv/certbot-${normalized}/sa.json":
     ensure  => file,
-    content => lookup('secret_cloud_dns'),
+    content => lookup('secret_cloud_dns.value'),
     mode    => "0600",
     require => Btrfs::Subvolume["/srv/certbot-${normalized}"],
   }

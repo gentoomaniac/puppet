@@ -53,14 +53,14 @@ docker::run_instance::instance:
       - PGID=1000
       - PORT=8211
       - PLAYERS=16
-      - SERVER_PASSWORD=%{lookup('secret_palworld_server')}
+      - SERVER_PASSWORD=%{lookup('secret_palworld_server.value')}
       - REST_API_ENABLED=true
       - REST_API_PORT=8212
       - TZ=UTC
       # the image's daily backups in /palworld/backups; GCS keeps the long-term copies
       - DELETE_OLD_BACKUPS=true
       - OLD_BACKUP_DAYS=30
-      - ADMIN_PASSWORD=%{lookup('secret_palworld_admin')}
+      - ADMIN_PASSWORD=%{lookup('secret_palworld_admin.value')}
       - COMMUNITY=true
       - SERVER_NAME=Our private Palworld server
       - SERVER_DESCRIPTION=You gotta pal'em all!
@@ -88,14 +88,14 @@ docker::run_instance::instance:
       - PGID=1000
       - PORT=9211
       - PLAYERS=16
-      - SERVER_PASSWORD=%{lookup('secret_palworld_friendzone_server')}
+      - SERVER_PASSWORD=%{lookup('secret_palworld_friendzone_server.value')}
       - REST_API_ENABLED=true
       - REST_API_PORT=9212
       - TZ=UTC
       # the image's daily backups in /palworld/backups; GCS keeps the long-term copies
       - DELETE_OLD_BACKUPS=true
       - OLD_BACKUP_DAYS=30
-      - ADMIN_PASSWORD=%{lookup('secret_palworld_admin')}
+      - ADMIN_PASSWORD=%{lookup('secret_palworld_admin.value')}
       - COMMUNITY=true
       - SERVER_NAME=Schweden Friendzone
       - SERVER_DESCRIPTION=You gotta pal'em all!

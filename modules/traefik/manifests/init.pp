@@ -5,7 +5,7 @@
 # configuration below /srv/traefik.
 #
 # @param certificates
-#   TLS certificates by name. cert and key are hiera lookup keys of the PEM
+#   TLS certificates by name. cert and key are hiera lookup keys (with the field, e.g. `secret_x.value`) of the PEM
 #   contents. The default certificate is written to cert.pem/key.pem, all
 #   others to <name>_cert.pem/<name>_key.pem.
 # @param default_certificate

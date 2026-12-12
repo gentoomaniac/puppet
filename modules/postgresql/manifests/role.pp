@@ -14,7 +14,7 @@
 #     tariff_editor:
 #       login: false
 #     grafana_tariff:
-#       password: "%{lookup('secret_db_grafana_tariff')}"
+#       password: "%{lookup('secret_db_grafana_tariff.value')}"
 #       member_of:
 #         - tariff_editor
 #

@@ -21,6 +21,17 @@ bundle exec rake spec   # compile the catalog of every host in hiera/mac/
 dummy values for every `secret_*` key. Facts are faked from the MAC file of each host. Classes
 that no role uses yet get their own test in `spec/classes/`.
 
+## Vault secrets
+
+Hiera keys that start with `secret_` are read from Vault by the `hiera_vault` backend (`hiera.yaml`).
+A Vault secret is a map of fields and the backend returns all of it, so a lookup always names the
+field with a dotted key: `lookup('secret_foo.username')` or `%{lookup('secret_foo.username')}`.
+The field of a secret that holds a single string is called `value`:
+`%{lookup('secret_nextcloud_db_password.value')}`. There is no default field; a lookup of the bare
+`secret_foo` returns the whole hash. Puppet asks the backend for the root key `secret_foo`, so
+`confine_to_keys` still matches. Where hiera data only names a key for a module to look up
+(`traefik::certificates`), the name includes the field.
+
 ## Backups
 
 The `backup` module makes full, encrypted backups of btrfs subvolumes. Every run of a job writes

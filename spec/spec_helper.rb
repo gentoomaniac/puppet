@@ -19,7 +19,7 @@ def write_test_hiera
   sources = Dir[File.join(REPO_ROOT, 'hiera', '**', '*.yaml')] + own_module_files
   secret_keys = sources.flat_map { |path| File.read(path).scan(/\bsecret_\w+/) }.uniq.sort
   File.write(File.join(GENERATED, 'secrets.yaml'),
-             secret_keys.to_h { |key| [key, "dummy-#{key}"] }.to_yaml)
+             secret_keys.to_h { |key| [key, { 'value' => "dummy-#{key}" }] }.to_yaml)
 
   config = YAML.load_file(File.join(REPO_ROOT, 'hiera.yaml'))
   config['defaults']['datadir'] = File.join(REPO_ROOT, config['defaults']['datadir'])

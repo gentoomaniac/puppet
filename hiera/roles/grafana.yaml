@@ -77,7 +77,7 @@ resources:
       owner: root
       group: spot-price-fetcher
       mode: "0440"
-      content: "%{lookup('secret_db_spot_price_fetcher')}"
+      content: "%{lookup('secret_db_spot_price_fetcher.value')}"
     # truenas-exporter: pool, vdev and disk state plus TrueNAS alerts from the TrueNAS API
     # (github.com/gentoomaniac/truenas-exporter); the API key comes from the container env.
     # TrueNAS has a self-signed certificate.
@@ -111,7 +111,7 @@ resources:
         default:
           user: monitor@pve
           token_name: prometheus
-          token_value: "%{lookup('secret_pve_exporter_token')}"
+          token_value: "%{lookup('secret_pve_exporter_token.value')}"
           # Proxmox's API uses its own self-signed cluster CA
           verify_ssl: false
       notify: Docker::Run[pve-exporter]
@@ -147,7 +147,7 @@ resources:
               postgresVersion: 1800
               timeInterval: 1h
             secureJsonData:
-              password: "%{lookup('secret_db_grafana_ro')}"
+              password: "%{lookup('secret_db_grafana_ro.value')}"
           # the dashboard's tariff and invoice forms write through this one
           - name: Electricity tariffs
             uid: electricity-tariff
@@ -159,7 +159,7 @@ resources:
               sslmode: disable
               postgresVersion: 1800
             secureJsonData:
-              password: "%{lookup('secret_db_grafana_tariff')}"
+              password: "%{lookup('secret_db_grafana_tariff.value')}"
       notify: Docker::Run[grafana]
     "/srv/tempo/data":
       ensure: directory
@@ -685,7 +685,7 @@ resources:
       content: |
         global:
           user: "marco"
-          password: "%{lookup('secret_shelly_password')}"
+          password: "%{lookup('secret_shelly_password.value')}"
 
         devices:
         - type: "HWE-P1"
@@ -879,22 +879,22 @@ postgresql::ports:
 # roles from the electricity repo's docs/handover.md, section 1
 postgresql::roles:
   electricity:
-    password: "%{lookup('secret_db_electricity')}"
+    password: "%{lookup('secret_db_electricity.value')}"
   # may edit tariffs and invoices; migration 007 grants it
   tariff_editor:
     login: false
   # dashboards (datasource electricity-pg)
   grafana_ro:
-    password: "%{lookup('secret_db_grafana_ro')}"
+    password: "%{lookup('secret_db_grafana_ro.value')}"
   # dashboard forms (datasource electricity-tariff)
   grafana_tariff:
-    password: "%{lookup('secret_db_grafana_tariff')}"
+    password: "%{lookup('secret_db_grafana_tariff.value')}"
     member_of:
       - tariff_editor
   # the spot-price-fetcher timer; needs SELECT, INSERT, UPDATE on spot_price and
   # consumption_estimate, SELECT on consumption
   spot_price_fetcher:
-    password: "%{lookup('secret_db_spot_price_fetcher')}"
+    password: "%{lookup('secret_db_spot_price_fetcher.value')}"
 postgresql::databases:
   electricity:
     owner: electricity
@@ -934,8 +934,8 @@ docker::networks::networks:
 
 traefik::certificates:
   srv_gentoomaniac_net:
-    cert: secret_srv_gentoomaniac_net_cert
-    key: secret_srv_gentoomaniac_net_key
+    cert: secret_srv_gentoomaniac_net_cert.value
+    key: secret_srv_gentoomaniac_net_key.value
 traefik::default_certificate: srv_gentoomaniac_net
 traefik::entrypoints:
   ssl: ":443"
@@ -1022,7 +1022,7 @@ docker::run_instance::instance:
     command: --config-file /etc/truenas-exporter.yaml
     env:
       # named *TOKEN so docker::run_instance stops the run if the Vault secret is empty
-      - TRUENAS_API_TOKEN=%{lookup('secret_truenas_api_key')}
+      - TRUENAS_API_TOKEN=%{lookup('secret_truenas_api_key.value')}
     extra_parameters:
       - --restart=unless-stopped
     labels:
@@ -1099,7 +1099,7 @@ docker::run_instance::instance:
       - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource,grafana-worldmap-panel,grafana-piechart-panel,vonage-status-panel,doitintl-bigquery-datasource,volkovlabs-form-panel
       - GF_RENDERING_SERVER_URL=http://renderer:8081/render
       - GF_RENDERING_CALLBACK_URL=http://grafana:3000/
-      - GF_RENDERING_RENDERER_TOKEN=%{lookup('secret_grafana_renderer_token')}
+      - GF_RENDERING_RENDERER_TOKEN=%{lookup('secret_grafana_renderer_token.value')}
       - GF_LOG_FILTERS=rendering:debug
       # unified alerting only attaches rendered panel images to notifications with this on
       - GF_UNIFIED_ALERTING_SCREENSHOTS_CAPTURE=true
@@ -1133,7 +1133,7 @@ docker::run_instance::instance:
     image: grafana/grafana-image-renderer:v5.12.11
     env:
       - ENABLE_METRICS=true
-      - AUTH_TOKEN=%{lookup('secret_grafana_renderer_token')}
+      - AUTH_TOKEN=%{lookup('secret_grafana_renderer_token.value')}
     expose:
       - 8081/tcp
     extra_parameters:
