@@ -335,6 +335,11 @@ resources:
             static_configs:
               - targets:
                 - vault.srv.gentoomaniac.net:443
+          # reads of Vault secrets, counted from the audit log by Vector (hiera/roles/vault.yaml)
+          - job_name: "vault-audit"
+            static_configs:
+              - targets:
+                - sto-vault-b1.sto.gentoomaniac.net:9598
           - job_name: "iot"
             scheme: https
             static_configs:

@@ -59,6 +59,116 @@ resources:
         }
       require: File[/srv/vault/conf]
       notify: Docker::Run[vault]
+    # Reads of secrets as metrics, from the audit log (see README, "Vault audit log"); Vector
+    # runs as root in its container
+    "/srv/vault/vector":
+      ensure: directory
+      require: Btrfs::Subvolume[/srv/vault]
+    # file checkpoints: without them a restarted Vector counts the whole log again
+    "/srv/vault/vector/data":
+      ensure: directory
+      require: File[/srv/vault/vector]
+    "/srv/vault/vector/vector.yaml":
+      ensure: present
+      content: |
+        data_dir: /var/lib/vector
+
+        sources:
+          audit_log:
+            type: file
+            include: [/vault/logs/audit.log]
+
+        transforms:
+          # One event per answered read or list of a secret; everything else is dropped. Labels stay
+          # few: no token, request id or address.
+          secret_requests:
+            type: remap
+            inputs: [audit_log]
+            drop_on_abort: true
+            drop_on_error: true
+            source: |
+              audit = object!(parse_json!(string!(.message)))
+              operation = string(audit.request.operation) ?? ""
+              path = string(audit.request.path) ?? ""
+              # requests denied at the ACL check can come without a mount point
+              mount = string(audit.request.mount_point) ?? ""
+              if mount == "" {
+                mount = string!(split(path, "/", limit: 2)[0]) + "/"
+              }
+              if audit.type != "response" || !includes(["read", "list"], operation) || !includes(["puppet/", "kv/"], mount) || !starts_with(path, mount) {
+                abort
+              }
+
+              # puppet/data/role/x/secret_y -> role/x/secret_y: the kv v2 API paths carry a data/ or
+              # metadata/ segment that is not part of the secret's name
+              secret = replace(slice!(path, length(mount)), r'^(data|metadata)/', "")
+
+              error = string(audit.error) ?? ""
+              result = "ok"
+              if error != "" {
+                result = "error"
+                if contains(error, "unsupported path") {
+                  result = "not_found"
+                } else if contains(error, "permission denied") {
+                  result = "denied"
+                }
+              } else if !is_object(audit.response.data) {
+                result = "not_found"
+              }
+
+              . = {
+                "mount": slice!(mount, 0, -1),
+                "secret": secret,
+                "operation": operation,
+                "role": string(audit.auth.metadata.role_name) ?? string(audit.auth.display_name) ?? "unknown",
+                "result": result,
+              }
+
+          secret_request_counter:
+            type: log_to_metric
+            inputs: [secret_requests]
+            metrics:
+              - type: counter
+                field: result
+                name: vault_secret_requests_total
+                tags:
+                  mount: "{{ mount }}"
+                  secret: "{{ secret }}"
+                  operation: "{{ operation }}"
+                  role: "{{ role }}"
+                  result: "{{ result }}"
+
+        sinks:
+          prometheus:
+            type: prometheus_exporter
+            inputs: [secret_request_counter]
+            address: 0.0.0.0:9598
+            # a series that saw no event for this long is dropped, and a secret that is read once a
+            # day must not vanish in between; the counters then live until Vector restarts
+            flush_period_secs: 604800
+      require: File[/srv/vault/vector]
+      notify: Docker::Run[vault-audit-metrics]
+    # SIGHUP makes Vault reopen audit.log; Vector finishes the renamed file by itself
+    "/usr/local/bin/vault-audit-rotate":
+      ensure: present
+      mode: "0750"
+      content: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        LOG_DIR=/srv/vault/logs
+        KEEP_DAYS=4
+
+        # -mmin: find rounds -mtime down, +4 would keep five days
+        find "${LOG_DIR}" -name 'audit.log.*' -mmin "+$((KEEP_DAYS * 1440))" -delete
+
+        # no audit device enabled yet
+        [ -e "${LOG_DIR}/audit.log" ] || exit 0
+
+        mv "${LOG_DIR}/audit.log" "${LOG_DIR}/audit.log.$(date +%Y%m%dT%H%M%S)"
+        # a stopped Vault opens a fresh audit.log when it starts
+        docker kill --signal=HUP vault >/dev/null || echo "vault container not running, no HUP sent" >&2
+      require: File[/srv/vault/logs]
     "/srv/vault/secret.json":
       ensure: file
       owner: 0
@@ -86,6 +196,12 @@ resources:
       require:
         - File[/srv/vault/secret.json]
         - Package[jq]
+    # keeps the audit log (see vault-audit-metrics) from growing for ever
+    "vault-audit-rotate":
+      description: Rotate the Vault audit log and delete old ones
+      command: /usr/local/bin/vault-audit-rotate
+      on_calendar: "*-*-* 00:05:00"
+      require: File[/usr/local/bin/vault-audit-rotate]
 
 # nightly encrypted full backups; for vault, secret.json (the unseal key) stays out on purpose,
 # it must never sit next to the data it unseals
@@ -160,6 +276,27 @@ docker::run_instance::instance:
       - /srv/vault/data:/data
       - /srv/vault/logs:/vault/logs
       - /srv/vault/file:/vault/file
+  # counts the secret reads in the Vault audit log, scraped by prometheus (job vault-audit)
+  vault-audit-metrics:
+    service_provider: systemd
+    image: timberio/vector:0.63.X-alpine
+    command: --config /etc/vector/vector.yaml
+    extra_parameters:
+      - --restart=unless-stopped
+    labels:
+      - traefik.enable=false
+    ports:
+      - 9598:9598/tcp
+    pull_on_start: true
+    require:
+      - Class[docker]
+      - File[/srv/vault/logs]
+      - File[/srv/vault/vector/data]
+      - File[/srv/vault/vector/vector.yaml]
+    volumes:
+      - /srv/vault/logs:/vault/logs:ro
+      - /srv/vault/vector/data:/var/lib/vector
+      - /srv/vault/vector/vector.yaml:/etc/vector/vector.yaml:ro
   vaultwarden:
     service_provider: systemd
     # exact versions only, upstream publishes no minor tags

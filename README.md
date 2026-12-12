@@ -153,6 +153,36 @@ carries `host`. The Grafana dashboard "DNS zones" (`scripts/grafana-dashboards`)
 A host serves the new zones once CoreDNS has restarted after the rollout:
 `process_start_time_seconds{job="coredns"} >= dnsdata_rollout_timestamp_seconds`.
 
+## Vault metrics and audit log
+
+Prometheus scrapes Vault's own telemetry (job `vault`, `/v1/sys/metrics` through Traefik). Vault has
+no metrics per secret, only per mount, so the reads of single secrets come from the audit log: the
+role vault runs Vector (container `vault-audit-metrics`, port 9598, job `vault-audit`), which follows
+`/srv/vault/logs/audit.log` and exports
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `vault_secret_requests_total` | `mount`, `secret`, `operation`, `role`, `result` | answered reads and lists of the mounts `puppet` and `kv` |
+
+`secret` is the path without the mount and without the kv v2 `data/` or `metadata/` segment, `role`
+the AppRole (or token display name) of the caller, `operation` is `read` or `list`, `result` is `ok`
+(data returned), `not_found` (no such secret, also the paths the hiera_vault backend tries before it
+finds one) or `denied` / `error`. The counters live until Vector restarts. The log holds no token
+or secret in clear text (`log_raw` is off, values are HMACs); the path and the AppRole name are.
+Every host has its own AppRole role id, so `role` should name the host; check this once the first
+lines arrive.
+
+Puppet can't switch the audit device on: that takes a privileged token. Once, as a Vault admin:
+
+```sh
+vault audit enable file file_path=/vault/logs/audit.log   # log_raw stays false, its default
+```
+
+The timer `vault-audit-rotate` moves the log aside every night, sends Vault SIGHUP so it reopens
+`audit.log`, and deletes the files after 4 days. **Vault refuses every request when it can't write
+to its only audit device**, e.g. on a full disk: puppet runs on all hosts then fail to read their
+secrets. Watch the disk of `/srv/vault` (`vault_audit_log_request_failure` shows failed writes).
+
 ## Scripts
 
 Helper scripts for the homelab that don't run on the hosts live in `scripts/`, one folder each.
