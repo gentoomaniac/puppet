@@ -78,6 +78,22 @@ resources:
       group: spot-price-fetcher
       mode: "0440"
       content: "%{lookup('secret_db_spot_price_fetcher')}"
+    # truenas-exporter: pool, vdev and disk state plus TrueNAS alerts from the TrueNAS API
+    # (github.com/gentoomaniac/truenas-exporter); the API key comes from the container env.
+    # TrueNAS has a self-signed certificate.
+    "/etc/truenas-exporter":
+      ensure: directory
+    "/etc/truenas-exporter/config.yaml":
+      ensure: file
+      mode: "0644"
+      content: |
+        devices:
+          - type: "TRUENAS"
+            host: "10.1.1.5"
+            api_key: "${env:TRUENAS_API_TOKEN}"
+            insecure_skip_verify: true
+      require: File[/etc/truenas-exporter]
+      notify: Docker::Run[truenas-exporter]
     # pve-exporter runs as prometheus (101); the token is read from Vault. show_diff keeps
     # the token out of the Puppet log.
     "/etc/pve-exporter":
@@ -304,6 +320,11 @@ resources:
             static_configs:
               - targets:
                 - sto-grafana-b1.sto.gentoomaniac.net:9108
+          # pool and disk state from the TrueNAS API (the "truenas" job is its Graphite performance data)
+          - job_name: "truenas-api"
+            static_configs:
+              - targets:
+                - truenas-exporter:8080
           - job_name: "iot"
             scheme: https
             static_configs:
@@ -978,6 +999,28 @@ docker::run_instance::instance:
       - Docker_network[web]
       - File[/srv/prometheus/data]
       - File[/srv/prometheus/prometheus.yml]
+
+  # reads the TrueNAS API, scraped by prometheus over the web network
+  truenas-exporter:
+    service_provider: systemd
+    image: ghcr.io/gentoomaniac/truenas-exporter:v0.1.0-amd64
+    command: --config-file /etc/truenas-exporter.yaml
+    env:
+      # named *TOKEN so docker::run_instance stops the run if the Vault secret is empty
+      - TRUENAS_API_TOKEN=%{lookup('secret_truenas_api_key')}
+    extra_parameters:
+      - --restart=unless-stopped
+    labels:
+      - traefik.enable=false
+    net:
+      - web
+    pull_on_start: true
+    volumes:
+      - /etc/truenas-exporter/config.yaml:/etc/truenas-exporter.yaml:ro
+    require:
+      - Class[docker]
+      - Docker_network[web]
+      - File[/etc/truenas-exporter/config.yaml]
 
   # reads the Proxmox API, scraped by prometheus over the web network
   pve-exporter:
