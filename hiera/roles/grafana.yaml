@@ -300,7 +300,7 @@ resources:
                 target_label: instance
               - target_label: __address__
                 replacement: pve-exporter:9221
-          - job_name: "freenas"
+          - job_name: "truenas"
             static_configs:
               - targets:
                 - sto-grafana-b1.sto.gentoomaniac.net:9108
@@ -320,293 +320,303 @@ resources:
     "/srv/graphite-exporter/mappings.conf":
       ensure: present
       content: |
+        # TrueNAS SCALE pushes the metrics of its built-in Netdata exporter (Prefix "scale", Namespace "nas").
+        # The Graphite path is scale.nas.<chart type>.<chart id>.<dimension>. The exporter only shows it with
+        # every dot turned into an underscore, but the rules below match the raw dotted path.
+        #
+        # Only the charts worth keeping are mapped; the last rule drops everything else. To see what
+        # a path of a new Netdata chart looks like, remove that rule: unmapped series then show up as
+        # scale_nas_*.
+        #
+        # Names carry the unit of the Netdata chart, labels replace identifiers baked into the path.
+        # Netdata reports outgoing values ("sent", and likely outbound drops and NFS writes) as
+        # negative; the dashboard applies abs().
         mappings:
 
         ############################################
         # cpu
-        #
-        # servers.HOST.cpu.1.percent.nice
-        # servers.HOST.cpu.0.cpu.idle
-        #
-        # Note: 'gauge' or 'cpu' part depends
-        # on 'Report CPU usage in percent' setting
         ############################################
 
-        - match: "servers.*.cpu.*.*.*"
-          name: "cpu"
+        - match: "scale.nas.truenas_cpu_usage.cpu.cpu"
+          name: "truenas_cpu_usage_percent"
           labels:
-            job: "truenas"
-            instance: "${1}"
-            cpu_id: "${2}"
-            stat_type: ${3}
-            state: ${4}
+            cpu: "total"
 
-        ######################################
-        # cputemp
+        - match: 'scale\.nas\.truenas_cpu_usage\.cpu\.cpu(\d+)'
+          match_type: regex
+          name: "truenas_cpu_usage_percent"
+          labels:
+            cpu: "${1}"
+
+        - match: "scale.nas.cputemp.temperatures.cpu"
+          name: "truenas_cpu_temperature_celsius"
+          labels:
+            cpu: "total"
+
+        - match: 'scale\.nas\.cputemp\.temperatures\.cpu(\d+)'
+          match_type: regex
+          name: "truenas_cpu_temperature_celsius"
+          labels:
+            cpu: "${1}"
+
+        ############################################
+        # memory
+        ############################################
+
+        - match: "scale.nas.truenas_meminfo.total.total"
+          name: "truenas_memory_total_bytes"
+
+        - match: "scale.nas.truenas_meminfo.available.available"
+          name: "truenas_memory_available_bytes"
+
+        ############################################
+        # system
+        ############################################
+
+        - match: 'scale\.nas\.system\.load\.load(\d+)'
+          match_type: regex
+          name: "truenas_load_average"
+          labels:
+            period_minutes: "${1}"
+
+        - match: "scale.nas.system.uptime.uptime"
+          name: "truenas_uptime_seconds"
+
+        ############################################
+        # zfs arc
         #
-        # servers.HOST.cputemp.2.temperature
-        ######################################
+        # The sizes are bytes, the requests are per second. The Netdata dimensions are named
+        # <dd|dm><hit|mis|ioh>: demand data or demand metadata requests that hit the ARC, missed it
+        # (read from disk) or hit a block that was still being read in.
+        ############################################
 
-        - match: "servers.*.cputemp.*.*"
-          name: "cputemp_${3}"
+        - match: 'scale\.nas\.truenas_arcstats\.(size|free|avail)\.[^.]+'
+          match_type: regex
+          name: "truenas_arc_bytes"
           labels:
-            job: "truenas"
-            instance: "${1}"
-            cpu_id: "${2}"
+            type: "${1}"
 
-        ###################################################
-        # CPU Aggregation
+        - match: "scale.nas.truenas_arcstats.ddhit.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "data", result: "hit"}
+
+        - match: "scale.nas.truenas_arcstats.ddmis.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "data", result: "miss"}
+
+        - match: "scale.nas.truenas_arcstats.ddioh.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "data", result: "iohit"}
+
+        - match: "scale.nas.truenas_arcstats.dmhit.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "metadata", result: "hit"}
+
+        - match: "scale.nas.truenas_arcstats.dmmis.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "metadata", result: "miss"}
+
+        - match: "scale.nas.truenas_arcstats.dmioh.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "metadata", result: "iohit"}
+
+        - match: "scale.nas.truenas_arcstats.l2hits.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "l2arc", result: "hit"}
+
+        - match: "scale.nas.truenas_arcstats.l2miss.*"
+          name: "truenas_arc_requests_per_second"
+          labels: {type: "l2arc", result: "miss"}
+
+        ############################################
+        # disks
         #
-        # servers.HOST.aggregation.cpu-sum.gauge.idle
-        # servers.HOST.aggregation.cpu-average.gauge.nice
-        # servers.HOST.aggregation.cpu-average.cpu.idle
+        # The chart id of a disk is its TrueNAS identifier "{serial_lunid}SERIAL_LUNID" with the braces
+        # turned into underscores; the serial is the disk label. The serial may contain underscores, the
+        # lun id is hex.
+        ############################################
+
+        - match: 'scale\.nas\.truenas_disk_stats\._serial_lunid_([^.]+)_[0-9a-f]+\.reads'
+          match_type: regex
+          name: "truenas_disk_io_kibibytes_per_second"
+          labels:
+            disk: "${1}"
+            direction: "read"
+
+        - match: 'scale\.nas\.truenas_disk_stats\._serial_lunid_([^.]+)_[0-9a-f]+\.writes'
+          match_type: regex
+          name: "truenas_disk_io_kibibytes_per_second"
+          labels:
+            disk: "${1}"
+            direction: "write"
+
+        - match: 'scale\.nas\.truenas_disk_stats[._]ops\._serial_lunid_([^.]+)_[0-9a-f]+\.read_ops'
+          match_type: regex
+          name: "truenas_disk_operations_per_second"
+          labels:
+            disk: "${1}"
+            direction: "read"
+
+        - match: 'scale\.nas\.truenas_disk_stats[._]ops\._serial_lunid_([^.]+)_[0-9a-f]+\.write_ops'
+          match_type: regex
+          name: "truenas_disk_operations_per_second"
+          labels:
+            disk: "${1}"
+            direction: "write"
+
+        - match: 'scale\.nas\.truenas_disk_stats[._]busy\._serial_lunid_([^.]+)_[0-9a-f]+\.busy'
+          match_type: regex
+          name: "truenas_disk_busy_percent"
+          labels:
+            disk: "${1}"
+
+        # The chart id is smart_disktemp_SERIAL and the dimension is the serial again.
+        - match: 'scale\.nas\.smart_log\.smart_disktemp_([^.]+)\.[^.]+'
+          match_type: regex
+          name: "truenas_disk_temperature_celsius"
+          labels:
+            disk: "${1}"
+
+        ############################################
+        # network
         #
-        # Note: 'gauge' or 'cpu' part depends
-        # on 'Report CPU usage in percent' setting
-        ###################################################
+        # The interface is part of the chart id and may contain dots (vlans), so it is matched with .+
+        ############################################
 
-        - match: servers.*.aggregation.*.gauge.*
-          name: aggregation_${2}
+        - match: 'scale\.nas\.net\.(.+)\.(received|sent)'
+          match_type: regex
+          name: "truenas_network_traffic_kilobits_per_second"
           labels:
-            job: "truenas"
-            instance: "${1}"
-            state: ${3}
-            stat_type: gauge
+            interface: "${1}"
+            direction: "${2}"
 
-        - match: servers.*.aggregation.*.cpu.*
-          name: aggregation_${2}
+        - match: 'scale\.nas\.net_packets\.(.+)\.(received|sent)'
+          match_type: regex
+          name: "truenas_network_packets_per_second"
           labels:
-            job: "truenas"
-            instance: "${1}"
-            state: ${3}
-            stat_type: cpu
+            interface: "${1}"
+            direction: "${2}"
 
-
-        #####################################################
-        # Disk
-        # servers.HOST.disk.sda2.pending_operations
-        # servers.HOST.disk.sdc1.disk_ops.read
-        ######################################################
-        - match: "servers.*.disk.*.*"
-          name: "disk_${3}"
+        - match: 'scale\.nas\.net_drops\.(.+)\.(inbound|outbound)'
+          match_type: regex
+          name: "truenas_network_dropped_packets_per_second"
           labels:
-            instance: "${1}"
-            job: "truenas"
-            type: "disk"
-            disk: "${2}"
+            interface: "${1}"
+            direction: "${2}"
 
-        - match: "servers.*.disk.*.*.*"
-          name: "disk_${3}_${4}"
+        ############################################
+        # nfs
+        ############################################
+
+        - match: "scale.nas.nfsd.io.*"
+          name: "truenas_nfsd_io_kibibytes_per_second"
           labels:
-            instance: "${1}"
-            job: "truenas"
-            type: "disk"
-            disk: "${2}"
+            direction: "${1}"
 
-        - match: "servers.*.disktemp.*.*"
-          name: "disktemp_${3}"
+        - match: "scale.nas.nfsd.net.*"
+          name: "truenas_nfsd_network_packets_per_second"
           labels:
-            instance: "${1}"
-            job: "truenas"
-            type: "disktemp"
-            disk: "${2}"
+            protocol: "${1}"
 
-        ############################################################
-        # df
-        # servers.HOST.df.var-lib-systemd-coredump.df_complex.free
-        ############################################################
-        - match: "servers.*.df.*.*.*"
-          name: "${3}_${4}"
+        - match: "scale.nas.nfsd.rpc.calls"
+          name: "truenas_nfsd_rpc_calls_per_second"
+
+        - match: 'scale\.nas\.nfsd\.rpc\.bad_(.+)'
+          match_type: regex
+          name: "truenas_nfsd_rpc_bad_calls_per_second"
           labels:
-            instance: "${1}"
-            job: truenas
-            type: df
-            filesystem: "${2}"
+            reason: "${1}"
 
-        ########################################
-        # Uptime
+        - match: "scale.nas.nfsd.threads.threads"
+          name: "truenas_nfsd_threads"
+
+        - match: 'scale\.nas\.nfsd\.proc(3|4|4ops)\.(.+)'
+          match_type: regex
+          name: "truenas_nfsd_procedure_calls_per_second"
+          labels:
+            version: "${1}"
+            procedure: "${2}"
+
+        ############################################
+        # services (systemd units)
+        ############################################
+
+        - match: "scale.nas.services.cpu.*"
+          name: "truenas_service_cpu_percent"
+          labels:
+            service: "${1}"
+
+        - match: "scale.nas.services.mem_usage.*"
+          name: "truenas_service_memory_mebibytes"
+          labels:
+            service: "${1}"
+
+        - match: "scale.nas.services.io_read.*"
+          name: "truenas_service_io_kibibytes_per_second"
+          labels:
+            service: "${1}"
+            direction: "read"
+
+        - match: "scale.nas.services.io_write.*"
+          name: "truenas_service_io_kibibytes_per_second"
+          labels:
+            service: "${1}"
+            direction: "write"
+
+        - match: "scale.nas.services.io_ops_read.*"
+          name: "truenas_service_io_operations_per_second"
+          labels:
+            service: "${1}"
+            direction: "read"
+
+        - match: "scale.nas.services.io_ops_write.*"
+          name: "truenas_service_io_operations_per_second"
+          labels:
+            service: "${1}"
+            direction: "write"
+
+        ############################################
+        # cgroups of vms and docker containers
         #
-        # servers.HOST.uptime.uptime
-        ########################################
+        # A docker container is a 12 character hex id, a vm is qemu_NAME. The cgroups of systemd units
+        # (system.slice...) are covered by the services charts and fall through to the drop rule, as do
+        # the pressure, io and page fault charts of every cgroup.
+        ############################################
 
-        - match: "servers.*.uptime.uptime"
-          name: "uptime"
+        - match: 'scale\.nas\.cgroup_([0-9a-f]{12}|qemu_[^.]+)\.cpu\.(user|system)'
+          match_type: regex
+          name: "truenas_cgroup_cpu_percent"
           labels:
-            instance: "${1}"
-            job: "truenas"
+            cgroup: "${1}"
+            mode: "${2}"
 
-        ########################################
-        # Memory
-        #
-        # servers.HOST.memory.memory.used
-        ########################################
-        - match: "servers.*.memory.*.*"
-          name: "${2}_${3}"
+        - match: 'scale\.nas\.cgroup_([0-9a-f]{12}|qemu_[^.]+)\.cpu_limit\.used'
+          match_type: regex
+          name: "truenas_cgroup_cpu_limit_used_percent"
           labels:
-            instance: "${1}"
-            job: "truenas"
+            cgroup: "${1}"
 
-        ########################################
-        # Swap
-        #
-        # servers.HOST.swap.swap.used
-        ########################################
-        - match: "servers.*.swap.*.*"
-          name: "${2}_${3}"
+        - match: 'scale\.nas\.cgroup_([0-9a-f]{12}|qemu_[^.]+)\.mem_usage\.(ram|swap)'
+          match_type: regex
+          name: "truenas_cgroup_memory_mebibytes"
           labels:
-            instance: "${1}"
-            job: "truenas"
-
-        ####################################################
-        # processes_state
-        #
-        # servers.HOST.processes.ps_state.blocked
-        ####################################################
-        - match: "servers.*.processes.ps_state.*"
-          name: "processes_state"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            state: "${2}"
-
-        ####################################################
-        # processes_xxx
-        #
-        # servers.HOST.processes.fork_rate
-        ####################################################
-        - match: "servers.*.processes.*"
-          name: "processes_${2}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        #######################################
-        # zfs_arc
-        ######################################
-        - match: "servers.*.zfs_arc.*"
-          name: "zfs_arc_${2}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        - match: "servers.*.zfs_arc.*.*"
-          name: "zfs_arc_${2}_${3}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        - match: "servers.*.zfs_arc.*.*.*"
-          name: "zfs_arc_${2}_${3}_${4}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        #######################################
-        # rrdcached
-        ######################################
-        - match: "servers.*.rrdcached.*"
-          name: "rrdcached_${2}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        - match: "servers.*.rrdcached.*.*"
-          name: "rrdcached_${2}_${3}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-        - match: "servers.*.rrdcached.*.*.*"
-          name: "rrdcached_${2}_${3}_${4}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-
-
-        ##############################################
-        # nfsstat_nfsv4_ops
-        # servers.HOST.nfsstat.nfsv4_ops.nfsstat.nfsv4_op_write
-        # servers.HOST.nfsstat.nfsv3_ops.nfsstat.nfsv3_op_lookup
-        ##############################################
-        - match: servers.*.nfsstat.*.nfsstat.*
-          name: nfsstat_${2}
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            op: "$3"
-
-        ############################################################
-        # nfsstat_server
-        # servers.HOST.nfsstat.server.nfsstat.fh_stale
-        ###########################################################
-        - match: servers.*.nfsstat.server.nfsstat.*
-          name: nfsstat_server
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            stat: "${2}"
-
-        ##############################################
-        # Load
-        # servers.HOST.load.load.shortterm
-        # servers.HOST.load.load.midterm
-        # servers.HOST.load.load.longterm
-        #############################################
-        - match: "servers.*.load.load.*"
-          name: "load_average"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            period: "${2}"
-
-        ################################################################
-        # interface
-        # servers.HOST.interface.kube-dummy-if.if_dropped.rx
-        ################################################################
-        - match: servers.*.interface.*.*.*
-          name: interface_${3}
-          labels:
-            instance: ${1}
-            job: truenas
-            iface: ${2}
-            direction: ${4}
-
-
-        ####################
-        # Generic fallbacks
-        ####################
-
-        - match: "servers.*.*.*"
-          name: "${2}_${3}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            fallback_match: "1"
+            cgroup: "${1}"
             type: "${2}"
 
-        - match: "servers.*.*.*.*"
-          name: "${2}_${3}_${4}"
+        - match: 'scale\.nas\.cgroup_([0-9a-f]{12}|qemu_[^.]+)\.mem_utilization\.utilization'
+          match_type: regex
+          name: "truenas_cgroup_memory_utilization_percent"
           labels:
-            instance: "${1}"
-            job: "truenas"
-            fallback_match: "2"
-            type: "${2}"
+            cgroup: "${1}"
 
-        - match: "servers.*.*.*.*.*"
-          name: "${2}_${3}_${4}_${5}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            fallback_match: "3"
-            type: "${2}"
+        ############################################
+        # everything else
+        ############################################
 
-        - match: "servers.*.*.*.*.*.*"
-          name: "${2}_${3}_${4}_${5}_${6}"
-          labels:
-            instance: "${1}"
-            job: "truenas"
-            type: "${2}"
-            fallback_match: "4"
+        - match: ".*"
+          match_type: regex
+          action: drop
+          name: "dropped"
       require: Btrfs::Subvolume[/srv/graphite-exporter]
       notify: Docker::Run[graphite-exporter]
     "/srv/otelcol/config.yaml":
