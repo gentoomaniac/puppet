@@ -325,6 +325,16 @@ resources:
             static_configs:
               - targets:
                 - truenas-exporter:8080
+          # Vault, through its Traefik route (the container listens on localhost only); the
+          # listener allows unauthenticated metrics access
+          - job_name: "vault"
+            scheme: https
+            metrics_path: /v1/sys/metrics
+            params:
+              format: [prometheus]
+            static_configs:
+              - targets:
+                - vault.srv.gentoomaniac.net:443
           - job_name: "iot"
             scheme: https
             static_configs:
