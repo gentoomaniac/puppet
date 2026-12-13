@@ -17,6 +17,7 @@ classes:
   - hostbase::packages
   - hostbase::puppet
   - hostbase::puppet_cron
+  - hostbase::qemu_guest_agent
   - hostbase::ssh
   - hostbase::vault
   - container_metrics
