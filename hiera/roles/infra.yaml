@@ -224,7 +224,8 @@ traefik::dynamic_configs:
 
       [http.middlewares.local-only-whitelist]
         [http.middlewares.local-only-whitelist.ipallowlist]
-          sourcerange = ["10.1.1.0/24","10.1.15.0/24"]
+          # same ranges as homelab::trusted_ranges (hiera/hostbase.yaml)
+          sourcerange = ["10.1.1.0/24","192.168.9.0/24","192.168.3.0/24"]
 
       [http.middlewares.sso.forwardAuth]
         address = "https://auth.srv.gentoomaniac.net"
@@ -248,7 +249,7 @@ docker::run_instance::instance:
       - traefik.http.routers.authelia.rule=Host(`auth.srv.gentoomaniac.net`)
       - traefik.http.routers.authelia.entrypoints=ssl
       - traefik.http.routers.authelia.tls=true
-      - traefik.http.middlewares.authelia-whitelist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24,172.16.0.0/12
+      - traefik.http.middlewares.authelia-whitelist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')},%{lookup('homelab::container_ranges')}
       - traefik.http.routers.authelia.middlewares=authelia-whitelist
     volumes:
       - '/srv/authelia/config:/config'
@@ -261,5 +262,5 @@ kickstart_nginx::labels:
   - traefik.http.routers.ksnginx.rule=Host(`ks.srv.gentoomaniac.net`)
   - traefik.http.routers.ksnginx.entrypoints=ssl
   - traefik.http.routers.ksnginx.tls=true
-  - traefik.http.middlewares.ksnginx-whitelist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24,172.16.0.0/12
+  - traefik.http.middlewares.ksnginx-whitelist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')},%{lookup('homelab::container_ranges')}
   - traefik.http.routers.ksnginx.middlewares=ksnginx-whitelist

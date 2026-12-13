@@ -382,7 +382,7 @@ docker::run_instance::instance:
       - traefik.http.routers.agent-bus.rule=Host(`agent-bus.srv.gentoomaniac.net`)
       - traefik.http.routers.agent-bus.entrypoints=websecure
       - traefik.http.routers.agent-bus.tls=true
-      - traefik.http.middlewares.agent-bus-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.agent-bus-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.agent-bus.middlewares=agent-bus-allowlist
       - traefik.http.services.agent-bus.loadbalancer.server.port=8080
     net:
@@ -420,7 +420,7 @@ docker::run_instance::instance:
       - traefik.http.routers.collabora.rule=Host(`office.srv.gentoomaniac.net`)
       - traefik.http.routers.collabora.entrypoints=websecure
       - traefik.http.routers.collabora.tls=true
-      - traefik.http.middlewares.collabora-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.collabora-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.collabora.middlewares=collabora-allowlist
       - traefik.http.services.collabora.loadbalancer.server.port=9980
     net:
@@ -453,13 +453,13 @@ docker::run_instance::instance:
       - traefik.http.routers.forgejo.rule=Host(`git.srv.gentoomaniac.net`) || Host(`forgejo.srv.gentoomaniac.net`)
       - traefik.http.routers.forgejo.entrypoints=websecure
       - traefik.http.routers.forgejo.tls=true
-      - traefik.http.middlewares.forgejo-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.forgejo-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.forgejo.middlewares=forgejo-allowlist
       - traefik.http.services.forgejo.loadbalancer.server.port=3000
       - traefik.tcp.routers.forgejossh.entrypoints=git,forgejo-git
       - traefik.tcp.routers.forgejossh.rule=HostSNI(`*`)
       - traefik.tcp.services.forgejossh.loadbalancer.server.port=22
-      - traefik.tcp.middlewares.forgejo-ssh-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.tcp.middlewares.forgejo-ssh-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.tcp.routers.forgejossh.middlewares=forgejo-ssh-allowlist
     net:
       - web
@@ -551,7 +551,7 @@ docker::run_instance::instance:
       - traefik.http.routers.immich.rule=Host(`immich.srv.gentoomaniac.net`)
       - traefik.http.routers.immich.entrypoints=websecure
       - traefik.http.routers.immich.tls=true
-      - traefik.http.middlewares.immich-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.immich-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.immich.middlewares=immich-allowlist
       - traefik.http.services.immich.loadbalancer.server.port=2283
     net:
@@ -613,7 +613,7 @@ docker::run_instance::instance:
       - traefik.http.routers.nextcloud.rule=Host(`nextcloud.srv.gentoomaniac.net`)
       - traefik.http.routers.nextcloud.entrypoints=websecure
       - traefik.http.routers.nextcloud.tls=true
-      - traefik.http.middlewares.nextcloud-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.nextcloud-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.nextcloud.middlewares=nextcloud-allowlist
       - traefik.http.services.nextcloud.loadbalancer.server.port=80
     net:
@@ -685,7 +685,7 @@ docker::run_instance::instance:
       - traefik.http.routers.roundcube.rule=Host(`roundcube.srv.gentoomaniac.net`)
       - traefik.http.routers.roundcube.entrypoints=websecure
       - traefik.http.routers.roundcube.tls=true
-      - traefik.http.middlewares.roundcube-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.roundcube-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.roundcube.middlewares=roundcube-allowlist
       - traefik.http.services.roundcube.loadbalancer.server.port=80
     net:
@@ -714,7 +714,7 @@ docker::run_instance::instance:
       - traefik.http.routers.trilium.rule=Host(`trilium.srv.gentoomaniac.net`)
       - traefik.http.routers.trilium.entrypoints=websecure
       - traefik.http.routers.trilium.tls=true
-      - traefik.http.middlewares.trilium-whitelist.ipallowlist.sourcerange=10.1.1.0/24,192.168.0.0/16
+      - traefik.http.middlewares.trilium-whitelist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.trilium.middlewares=trilium-whitelist
       - traefik.http.services.trilium.loadbalancer.server.port=8080
     net:

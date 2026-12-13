@@ -194,7 +194,7 @@ docker::run_instance::instance:
       - traefik.http.routers.radarr.rule=Host(`radarr.srv.gentoomaniac.net`)
       - traefik.http.routers.radarr.entrypoints=websecure
       - traefik.http.routers.radarr.tls=true
-      - traefik.http.middlewares.radarr-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.radarr-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.radarr.middlewares=radarr-allowlist
     net:
       - web
@@ -225,7 +225,7 @@ docker::run_instance::instance:
       - traefik.http.routers.radarr-kids.rule=Host(`radarr-kids.srv.gentoomaniac.net`)
       - traefik.http.routers.radarr-kids.entrypoints=websecure
       - traefik.http.routers.radarr-kids.tls=true
-      - traefik.http.middlewares.radarr-kids-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.radarr-kids-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.radarr-kids.middlewares=radarr-kids-allowlist
     net:
       - web
@@ -255,7 +255,7 @@ docker::run_instance::instance:
       - traefik.http.routers.sonarr.rule=Host(`sonarr.srv.gentoomaniac.net`)
       - traefik.http.routers.sonarr.entrypoints=websecure
       - traefik.http.routers.sonarr.tls=true
-      - traefik.http.middlewares.sonarr-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.sonarr-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.sonarr.middlewares=sonarr-allowlist
     net:
       - web
@@ -285,7 +285,7 @@ docker::run_instance::instance:
       - traefik.http.routers.sonarr-kids.rule=Host(`sonarr-kids.srv.gentoomaniac.net`)
       - traefik.http.routers.sonarr-kids.entrypoints=websecure
       - traefik.http.routers.sonarr-kids.tls=true
-      - traefik.http.middlewares.sonarr-kids-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.sonarr-kids-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.sonarr-kids.middlewares=sonarr-kids-allowlist
     net:
       - web
@@ -315,7 +315,7 @@ docker::run_instance::instance:
       - traefik.http.routers.lidarr.rule=Host(`lidarr.srv.gentoomaniac.net`)
       - traefik.http.routers.lidarr.entrypoints=websecure
       - traefik.http.routers.lidarr.tls=true
-      - traefik.http.middlewares.lidarr-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.lidarr-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.lidarr.middlewares=lidarr-allowlist
     net:
       - web
@@ -345,7 +345,7 @@ docker::run_instance::instance:
       - traefik.http.routers.readarr.rule=Host(`readarr.srv.gentoomaniac.net`)
       - traefik.http.routers.readarr.entrypoints=websecure
       - traefik.http.routers.readarr.tls=true
-      - traefik.http.middlewares.readarr-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.readarr-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.readarr.middlewares=readarr-allowlist
     net:
       - web
@@ -370,7 +370,7 @@ docker::run_instance::instance:
       - traefik.http.routers.tautulli.rule=Host(`tautulli.srv.gentoomaniac.net`)
       - traefik.http.routers.tautulli.entrypoints=websecure
       - traefik.http.routers.tautulli.tls=true
-      - traefik.http.middlewares.tautulli-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.tautulli-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.tautulli.middlewares=tautulli-allowlist
     net:
       - web
@@ -442,7 +442,7 @@ docker::run_instance::instance:
       - traefik.http.routers.ytdl.rule=Host(`youtube-dl.srv.gentoomaniac.net`)
       - traefik.http.routers.ytdl.entrypoints=websecure
       - traefik.http.routers.ytdl.tls=true
-      - traefik.http.middlewares.ytdl-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24
+      - traefik.http.middlewares.ytdl-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
       - traefik.http.routers.ytdl.middlewares=ytdl-allowlist
     net:
       - web

@@ -134,3 +134,11 @@ docker::run_instance::instance:
 # age public key for the backup module; the private key stays offline
 backup::age_recipients:
   - age1jrvmgwlgmdhkkkf00lqtgzlglqk5qvyj583kr0w7yf8096v59pgsed08f4
+
+# Source ranges for the Traefik allowlists (`...ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}`),
+# as one comma-separated string so it fits into a label. Clients: main network 10.1.1.0/24,
+# WireGuard VPN 192.168.9.0/24, Teleport VPN 192.168.3.0/24 (drop it once Teleport is off). Not the
+# guest WiFi 192.168.2.0/24 or other VLANs. infra's local-only-whitelist (a TOML file) repeats it.
+homelab::trusted_ranges: "10.1.1.0/24,192.168.9.0/24,192.168.3.0/24"
+# Docker networks, for containers that reach a service through Traefik
+homelab::container_ranges: "172.16.0.0/12"
