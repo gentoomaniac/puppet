@@ -13,7 +13,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "max by (pool, disk, kind) (truenas_disk_errors)",
+            "expr": "max by (pool, disk, kind) (last_over_time(truenas_disk_errors[15m]))",
             "instant": true,
             "intervalMs": 1000,
             "maxDataPoints": 43200,
@@ -97,7 +97,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "max by (pool, vdev, disk, status) (truenas_disk_status{status!~\"ONLINE|AVAIL|INUSE\"})",
+            "expr": "max by (pool, vdev, disk, status) (last_over_time(truenas_disk_status{status!~\"ONLINE|AVAIL|INUSE\"}[15m]))",
             "instant": true,
             "intervalMs": 1000,
             "maxDataPoints": 43200,
@@ -437,7 +437,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "max by (pool, status) (truenas_pool_status == 1) * on (pool) group_left () (1 - truenas_pool_healthy)",
+            "expr": "max by (pool, status) (last_over_time(truenas_pool_status[15m]) == 1) * on (pool) group_left () (1 - last_over_time(truenas_pool_healthy[15m]))",
             "instant": true,
             "intervalMs": 1000,
             "maxDataPoints": 43200,
