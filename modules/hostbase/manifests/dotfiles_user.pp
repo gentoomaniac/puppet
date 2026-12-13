@@ -26,15 +26,16 @@ define hostbase::dotfiles_user (
     group  => $user,
   }
 
-  # git runs as the owning user, so the checkout never trips git's safe.directory check
+  # git runs as the owning user, so the checkout never trips git's safe.directory check and
+  # every file is the user's anyway. No owner/group: with them vcsrepo chowns the whole tree
+  # after each fetch and fails when git's background maintenance removes
+  # .git/objects/maintenance.lock in the middle of it.
   vcsrepo { "${base_dir}/.config/dotfiles":
     ensure   => latest,
     provider => git,
     source   => 'https://github.com/gentoomaniac/dotfiles.git',
     revision => 'master',
     user     => $user,
-    owner    => $user,
-    group    => $user,
     require  => [File["${base_dir}/.config"]],
   }
   file { "${base_dir}/.bashrc":
