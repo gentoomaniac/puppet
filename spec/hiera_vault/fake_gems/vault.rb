@@ -19,7 +19,7 @@ module Vault
 
   class Client
     class << self
-      attr_accessor :reads
+      attr_accessor :reads, :paths_read
     end
 
     Config = Struct.new(:address, :token, :ssl_pem_file, :ssl_verify)
@@ -49,6 +49,7 @@ module Vault
 
     # nil for a path that doesn't exist, as the real client returns for a 404
     def read(path)
+      (self.class.paths_read ||= []) << path
       result = self.class.reads.fetch(path, nil)
       raise result if result.is_a?(Exception)
 

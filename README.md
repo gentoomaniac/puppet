@@ -40,8 +40,9 @@ A `vault::` lookup never ends up as an empty string; the Puppet run fails with a
 key (never the value) when
 
 - Vault can't be reached, answers with a server error (5xx), or denies access (403) and no other
-  candidate path has the secret (`hiera_vault.rb` raises; a 404 on one candidate path is normal, as
-  the backend tries kv v2 and v1 paths of every mount path),
+  level has the secret (`hiera_vault.rb` raises; a 404 on one level is normal: the backend reads
+  `puppet/data/fqdn/<fqdn>/<name>`, then `role/<role>/`, then `common/`, one path each, and stops at
+  the first that has it),
 - the secret does not exist, or lacks the field (`vault::foo.nofield`),
 - the field is an empty string or nil.
 

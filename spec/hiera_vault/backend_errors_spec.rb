@@ -48,6 +48,35 @@ RSpec.describe 'hiera_vault backend' do
 
   before { Vault::Client.reads = {} }
 
+  it "reads one path per level with the repo's hiera.yaml options, up to the level that has it" do
+    level = YAML.safe_load_file(File.expand_path('../../hiera.yaml', __dir__))['hierarchy'].first
+    repo_options = level['options'].merge('token' => 'fake-token')
+    allow(context).to receive(:interpolate) do |path|
+      path.gsub('%{facts.networking.fqdn}', 'host.example.test').gsub('%{facts.role}', 'web')
+    end
+    Vault::Client.reads = { 'puppet/data/role/web/foo' => secret }
+    Vault::Client.paths_read = []
+
+    expect(function.lookup_key('vault::foo', repo_options, context)).to include('value' => 'fake-secret-value')
+    expect(Vault::Client.paths_read).to eq(['puppet/data/fqdn/host.example.test/foo', 'puppet/data/role/web/foo'])
+  end
+
+  it 'reads no path outside the hierarchy for a key that starts with a level name' do
+    level = YAML.safe_load_file(File.expand_path('../../hiera.yaml', __dir__))['hierarchy'].first
+    repo_options = level['options'].merge('token' => 'fake-token')
+    allow(context).to receive(:interpolate) do |path|
+      path.gsub('%{facts.networking.fqdn}', 'host.example.test').gsub('%{facts.role}', 'web')
+    end
+    Vault::Client.reads = { 'puppet/data/common_token' => secret }
+    Vault::Client.paths_read = []
+
+    expect(thrown_not_found? { function.lookup_key('vault::common_token', repo_options, context) }).to be(true)
+    expect(Vault::Client.paths_read).to eq(
+      ['puppet/data/fqdn/host.example.test/common_token', 'puppet/data/role/web/common_token',
+       'puppet/data/common/common_token'],
+    )
+  end
+
   it 'returns the whole secret, read under the name without the vault:: prefix' do
     Vault::Client.reads = { v2_path => secret }
     expect(read).to eq('value' => 'fake-secret-value', 'user' => 'fake-user')

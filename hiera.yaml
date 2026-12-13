@@ -15,8 +15,13 @@ hierarchy:
         - "^vault::"
       ssl_verify: false
       address: https://vault.srv.gentoomaniac.net
+      # One read per level: the kv v2 data path is spelled out, so the backend
+      # needn't guess it (two of its three guesses were denied by the hosts'
+      # policies) and doesn't try the v1 API.
+      v2_guess_mount: false
+      v1_lookup: false
       mounts:
-        puppet:
+        puppet/data:
           - "fqdn/%{facts.networking.fqdn}/"
           - "role/%{facts.role}/"
           - "common"

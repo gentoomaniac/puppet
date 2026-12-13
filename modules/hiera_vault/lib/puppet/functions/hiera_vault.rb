@@ -168,7 +168,8 @@ Puppet::Functions.create_function(:hiera_vault) do
             paths << [:v2, File.join(mount, 'data', path, key).chomp('/')]
           else
             paths << [:v2, File.join(mount, path, key).chomp('/')]
-            paths << [:v2, File.join(mount, key).chomp('/')] if key.start_with?(path)
+            # Local change: no read at the mount root for keys that happen to start with a level
+            # name (common_x would also read <mount>/common_x, outside the hierarchy)
           end
 
           paths << [:v1, File.join(mount, path, key)] if options.fetch("v1_lookup", true)
