@@ -1,12 +1,11 @@
 {
   "folderUid": "cg13zisuwxkw0c",
   "interval": 60,
-  "title": "vault",
   "rules": [
     {
       "annotations": {
-        "summary": "Vault metrics have not been scraped for 10 min",
-        "description": "Vault is down or unreachable through Traefik. The vault-unseal timer retries every 5 minutes."
+        "description": "Vault is down or unreachable through Traefik. The vault-unseal timer retries every 5 minutes.",
+        "summary": "Vault metrics have not been scraped for 10 min"
       },
       "condition": "C",
       "data": [
@@ -89,8 +88,8 @@
     },
     {
       "annotations": {
-        "summary": "Vault is sealed",
-        "description": "The vault-unseal timer on the Vault host retries every 5 minutes; if it keeps failing, check the unseal key."
+        "description": "The vault-unseal timer on the Vault host retries every 5 minutes; if it keeps failing, check the unseal key.",
+        "summary": "Vault is sealed"
       },
       "condition": "C",
       "data": [
@@ -171,5 +170,6 @@
       "title": "VaultSealed",
       "uid": "vault-sealed"
     }
-  ]
+  ],
+  "title": "vault"
 }
