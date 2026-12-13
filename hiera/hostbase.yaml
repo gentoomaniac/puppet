@@ -62,9 +62,6 @@ hostbase::packages::absent:
   - go
   - npm
 
-dns::servers:
-  - 10.1.1.53
-
 dotfiles:
   "marco": {}
   "root": {}
