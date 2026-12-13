@@ -1,0 +1,175 @@
+{
+  "folderUid": "cg13zisuwxkw0c",
+  "interval": 60,
+  "rules": [
+    {
+      "annotations": {
+        "description": "certbot renews 30 days before expiry, so the renewal or its distribution through Vault and Puppet has failed. Check CertRenewalFailed and the host's last Puppet run.",
+        "summary": "{{ $labels.cn }} served by Traefik on {{ $labels.instance }} expires in under 14 days"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "(min by (instance, cn) (traefik_tls_certs_not_after) - time()) / 86400",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    14
+                  ],
+                  "type": "lt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "1h",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "certs",
+      "title": "CertExpiringSoon",
+      "uid": "cert-expiring-soon"
+    },
+    {
+      "annotations": {
+        "description": "renew-cert.sh failed: certbot itself or the upload of the renewed certificate to Vault (check the certbot policy in terraform vault/vault.tf). journalctl -u {{ $labels.unit }} on the host shows which.",
+        "summary": "{{ $labels.unit }} on {{ $labels.instance }} failed its last run"
+      },
+      "condition": "C",
+      "data": [
+        {
+          "datasourceUid": "bdx83b2uusrgga",
+          "model": {
+            "editorMode": "code",
+            "expr": "min by (instance, unit) (systemd_timer_last_run_success{unit=~\"certbot-.*\"})",
+            "instant": true,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "range": false,
+            "refId": "A"
+          },
+          "queryType": "",
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          }
+        },
+        {
+          "datasourceUid": "__expr__",
+          "model": {
+            "conditions": [
+              {
+                "evaluator": {
+                  "params": [
+                    1
+                  ],
+                  "type": "lt"
+                },
+                "operator": {
+                  "type": "and"
+                },
+                "query": {
+                  "params": [
+                    "C"
+                  ]
+                },
+                "reducer": {
+                  "params": [],
+                  "type": "last"
+                },
+                "type": "query"
+              }
+            ],
+            "datasource": {
+              "type": "__expr__",
+              "uid": "__expr__"
+            },
+            "expression": "A",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200,
+            "refId": "C",
+            "type": "threshold"
+          },
+          "queryType": "",
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          }
+        }
+      ],
+      "execErrState": "Error",
+      "folderUID": "cg13zisuwxkw0c",
+      "for": "5m",
+      "isPaused": false,
+      "keep_firing_for": "0s",
+      "noDataState": "OK",
+      "notification_settings": {
+        "receiver": "Telegram",
+        "repeat_interval": "1y"
+      },
+      "record": null,
+      "ruleGroup": "certs",
+      "title": "CertRenewalFailed",
+      "uid": "cert-renewal-failed"
+    }
+  ],
+  "title": "certs"
+}
