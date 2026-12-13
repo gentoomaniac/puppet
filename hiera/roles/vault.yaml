@@ -169,6 +169,42 @@ resources:
         # a stopped Vault opens a fresh audit.log when it starts
         docker kill --signal=HUP vault >/dev/null || echo "vault container not running, no HUP sent" >&2
       require: File[/srv/vault/logs]
+    # talks to the local container directly (127.0.0.1:8200, bypassing Traefik and its
+    # allowlist), so each instance unseals itself wherever DNS points
+    "/usr/local/bin/vault-unseal":
+      ensure: present
+      mode: "0750"
+      content: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        API=http://127.0.0.1:8200
+        WAIT_SECONDS=300
+
+        # stopped on purpose: nothing to unseal
+        systemctl is-active --quiet docker-vault.service || exit 0
+
+        # right after docker-vault.service starts, the container may still be pulling or starting;
+        # /v1/sys/health answers with JSON in every state, sealed (503) included
+        health=""
+        for ((waited = 0; waited < WAIT_SECONDS; waited += 5)); do
+          health=$(curl -s --max-time 5 "${API}/v1/sys/health" || true)
+          [ -n "${health}" ] && break
+          sleep 5
+        done
+        if [ -z "${health}" ]; then
+          echo "vault API not answering after ${WAIT_SECONDS}s" >&2
+          exit 1
+        fi
+
+        if jq -e .sealed <<<"${health}" >/dev/null; then
+          if ! curl -sf -X PUT -d @/srv/vault/secret.json "${API}/v1/sys/unseal" >/dev/null; then
+            echo "vault unseal request failed (wrong key?)" >&2
+            exit 1
+          fi
+          echo "vault unsealed"
+        fi
+      require: Package[jq]
     "/srv/vault/secret.json":
       ensure: file
       owner: 0
@@ -185,17 +221,17 @@ resources:
       require: Btrfs::Subvolume[/srv/vaultwarden]
 
   timer:
-    # talks to the local container directly (127.0.0.1:8200, bypassing Traefik
-    # and its allowlist), so each instance unseals itself wherever DNS points
+    # docker-vault.service also starts it whenever Vault starts (boot, restarts by Puppet);
+    # the timer catches restarts by Docker's restart policy
     "vault-unseal":
       description: Check sealed state of vault and unseal if necessary
-      command: >-
-        /bin/bash -c 'if curl -s http://127.0.0.1:8200/v1/sys/health | jq -e .sealed >/dev/null;
-        then curl -sf -X PUT -d @/srv/vault/secret.json http://127.0.0.1:8200/v1/sys/unseal >/dev/null; fi'
+      command: /usr/local/bin/vault-unseal
       on_calendar: "*:0/5"
+      after:
+        - docker-vault.service
       require:
         - File[/srv/vault/secret.json]
-        - Package[jq]
+        - File[/usr/local/bin/vault-unseal]
     # keeps the audit log (see vault-audit-metrics) from growing for ever
     "vault-audit-rotate":
       description: Rotate the Vault audit log and delete old ones
@@ -246,6 +282,10 @@ docker::run_instance::instance:
     command: >
       vault server
       -config /vault/config/config.hcl
+    # unseal as soon as Vault is up instead of at the next 5-minute timer run
+    extra_systemd_parameters:
+      Unit:
+        Wants: vault-unseal.service
     expose:
       - 8200/tcp
     ports:
@@ -271,6 +311,8 @@ docker::run_instance::instance:
       - File[/srv/vault/data]
       - File[/srv/vault/file]
       - File[/srv/vault/logs]
+      # the unit Wants it: in place before a unit change restarts Vault
+      - Timer[vault-unseal]
     volumes:
       - /srv/vault/conf:/vault/config
       - /srv/vault/data:/data
