@@ -97,7 +97,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "min(vault_core_unsealed)",
+            "expr": "min(max by (instance) (vault_core_unsealed))",
             "instant": true,
             "intervalMs": 1000,
             "maxDataPoints": 43200,

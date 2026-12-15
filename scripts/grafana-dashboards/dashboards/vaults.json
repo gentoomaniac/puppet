@@ -156,7 +156,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "min(vault_core_unsealed)",
+          "expr": "min(max by (instance) (vault_core_unsealed))",
           "instant": true,
           "range": false,
           "refId": "A"

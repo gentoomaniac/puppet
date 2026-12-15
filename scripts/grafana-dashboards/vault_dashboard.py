@@ -69,7 +69,9 @@ def build():
     panels = [
         stat("Scrape", 0, 'min(up{job="vault"})', mappings=up, desc="Can Prometheus read the metrics through Traefik?",
              steps=[{"color": "red", "value": None}, {"color": "green", "value": 1}]),
-        stat("Seal status", 4, "min(vault_core_unsealed)", mappings=unsealed,
+        # max: after a restart Vault keeps exporting a stale 0 without the cluster label next to
+        # the real series, for up to a day
+        stat("Seal status", 4, "min(max by (instance) (vault_core_unsealed))", mappings=unsealed,
              steps=[{"color": "red", "value": None}, {"color": "green", "value": 1}]),
         stat("Uptime", 8, 'time() - max(process_start_time_seconds{job="vault"})', unit="dtdurations"),
         stat("Tokens", 12, "max(vault_token_count)",
