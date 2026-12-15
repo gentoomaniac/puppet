@@ -265,6 +265,7 @@ resources:
                 - sto-coredns-a1.sto.gentoomaniac.net:9100
                 - sto-coredns-c1.sto.gentoomaniac.net:9100
                 - sto-dev-a1.sto.gentoomaniac.net:9100
+                - sto-dmz-a1.sto.gentoomaniac.net:9100
                 - sto-grafana-b1.sto.gentoomaniac.net:9100
                 - sto-homeassistant-a1.sto.gentoomaniac.net:9100
                 - sto-infra-b1.sto.gentoomaniac.net:9100
@@ -279,6 +280,7 @@ resources:
                 - sto-coredns-a1.sto.gentoomaniac.net:9101
                 - sto-coredns-c1.sto.gentoomaniac.net:9101
                 - sto-dev-a1.sto.gentoomaniac.net:9101
+                - sto-dmz-a1.sto.gentoomaniac.net:9101
                 - sto-grafana-b1.sto.gentoomaniac.net:9101
                 - sto-homeassistant-a1.sto.gentoomaniac.net:9101
                 - sto-infra-b1.sto.gentoomaniac.net:9101
@@ -289,6 +291,7 @@ resources:
             static_configs:
               - targets:
                 - sto-dev-a1.sto.gentoomaniac.net:8080
+                - sto-dmz-a1.sto.gentoomaniac.net:8080
                 - sto-grafana-b1.sto.gentoomaniac.net:8080
                 - sto-infra-b1.sto.gentoomaniac.net:8080
                 - sto-nzbget-b1.sto.gentoomaniac.net:8080
