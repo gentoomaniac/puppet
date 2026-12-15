@@ -643,6 +643,10 @@ docker::run_instance::instance:
       - PUBLIC_URL=https://lanes.srv.gentoomaniac.net
       - REGISTRATION_MODE=invite
       - ATTACHMENTS_DIR=/var/lib/lanes/files
+      # Traefik and the lanes-web nginx are both proxies in front of the server; their addresses
+      # are Docker's and change, so the whole container range is trusted. Clients never come from
+      # there, and Traefik drops an X-Forwarded-For sent by a client.
+      - TRUSTED_PROXIES=%{lookup('homelab::container_ranges')}
     extra_parameters:
       - --restart=unless-stopped
     net:
