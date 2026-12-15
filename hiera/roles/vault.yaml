@@ -298,7 +298,7 @@ docker::run_instance::instance:
       - traefik.http.routers.vault.rule=Host(`vault.srv.gentoomaniac.net`)
       - traefik.http.routers.vault.entrypoints=websecure
       - traefik.http.routers.vault.tls=true
-      - traefik.http.middlewares.vault-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
+      - traefik.http.middlewares.vault-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')},%{lookup('homelab::dmz_ranges')}
       - traefik.http.routers.vault.middlewares=vault-allowlist
       - traefik.http.services.vault.loadbalancer.server.port=8200
     net:

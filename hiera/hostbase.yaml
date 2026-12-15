@@ -139,3 +139,7 @@ backup::age_recipients:
 homelab::trusted_ranges: "10.1.1.0/24,192.168.9.0/24,192.168.3.0/24"
 # Docker networks, for containers that reach a service through Traefik
 homelab::container_ranges: "172.16.0.0/12"
+# The DMZ (VLAN 107, public-facing hosts like sto-dmz-a1). Not trusted: it is added only to the
+# routers its hosts need (Vault, the arch repo; their Puppet code comes from GitHub, Forgejo stays
+# LAN only), so every other service refuses it even if a UniFi rule lets more through.
+homelab::dmz_ranges: "10.1.107.0/24"

@@ -18,7 +18,7 @@ class arch_pkg_host (
     "traefik.http.routers.arch-pkg-host.rule=Host(`arch.srv.gentoomaniac.net`)",
     "traefik.http.routers.arch-pkg-host.entrypoints=ssl",
     "traefik.http.routers.arch-pkg-host.tls=true",
-    "traefik.http.middlewares.arch-pkg-host-allowlist.ipallowlist.sourcerange=10.1.1.0/24,192.168.3.0/24,172.16.0.0/12",
+    "traefik.http.middlewares.arch-pkg-host-allowlist.ipallowlist.sourcerange=${lookup('homelab::trusted_ranges')},${lookup('homelab::container_ranges')},${lookup('homelab::dmz_ranges')}",
     "traefik.http.routers.arch-pkg-host.middlewares=arch-pkg-host-allowlist",
   ],
   Array[Pattern[/\Ahttps?:\/\/github\.com\/[^\/\s]+\/[^\/\s]+\/?\z/]] $build_repos = [],
