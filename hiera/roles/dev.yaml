@@ -23,6 +23,8 @@ resources:
       require: Docker::Run[gitea]
     "/srv/immich":
       ensure: present
+    "/srv/lanes":
+      ensure: present
     "/srv/nextcloud":
       ensure: present
     "/srv/roundcube":
@@ -160,6 +162,22 @@ resources:
     /srv/immich/thumbs:
       ensure: directory
       require: Btrfs::Subvolume[/srv/immich]
+    # SQL dump of the Lanes database for the backup job; see backup::jobs below
+    /srv/lanes/db-dump:
+      ensure: directory
+      mode: "0700"
+      require: Btrfs::Subvolume[/srv/lanes]
+    # attachments; lanes-server runs as the image's user 65532
+    /srv/lanes/files:
+      ensure: directory
+      owner: 65532
+      group: 65532
+      mode: "0700"
+      require: Btrfs::Subvolume[/srv/lanes]
+    # no owner override, see /srv/immich/postgres
+    /srv/lanes/postgres:
+      ensure: directory
+      require: Btrfs::Subvolume[/srv/lanes]
     # SQL dump of the Nextcloud database for the backup job; see backup::jobs below
     /srv/nextcloud/db-dump:
       ensure: directory
@@ -224,6 +242,22 @@ backup::jobs:
       docker exec immich-postgres pg_dumpall --username=postgres --clean --if-exists >"$dump.tmp"
       mv "$dump.tmp" "$dump"
     post_command: rm -f /srv/immich/db-dump/immich.sql /srv/immich/db-dump/immich.sql.tmp
+  # Cards, boards and users in the database, and the attachments. The database is dumped like
+  # immich's (see there) but with pg_dump of the one database instead of pg_dumpall: the image
+  # creates the only role and database from its POSTGRES_* variables, so a restore needs neither
+  # roles nor a superuser of another name. The files are copied from the same snapshot, so they
+  # can be a few seconds newer or older than the dump.
+  lanes:
+    subvolume: /srv/lanes
+    include: [db-dump, files]
+    required: [db-dump/lanes.sql]
+    command_timeout: 1800
+    pre_command: |-
+      dump=/srv/lanes/db-dump/lanes.sql
+      rm -f "$dump" "$dump.tmp"
+      docker exec lanes-postgres pg_dump --username=lanes --dbname=lanes --clean --if-exists >"$dump.tmp"
+      mv "$dump.tmp" "$dump"
+    post_command: rm -f /srv/lanes/db-dump/lanes.sql /srv/lanes/db-dump/lanes.sql.tmp
   # Calendars, contacts and documents, not what regenerates: the database as a SQL dump (like
   # immich, see there), the config with the secrets and instance id, the user data and the apps
   # and themes added later. The code of the image, the previews, the caches and the logs are not
@@ -313,6 +347,8 @@ traefik::extra_args:
 
 docker::networks::networks:
   immich:
+    ensure: "present"
+  lanes:
     ensure: "present"
   nextcloud:
     ensure: "present"
@@ -574,6 +610,85 @@ docker::run_instance::instance:
       - Docker_volume[nfs_photos]
       - Docker::Run[immich-postgres]
       - Docker::Run[immich-redis]
+  # Lanes, a kanban board: postgres, the API server and the nginx with the web app. Only the
+  # nginx is reachable from Traefik. The image tags have no `v`, unlike the git tag.
+  lanes-postgres:
+    service_provider: systemd
+    image: postgres:17.12
+    env:
+      - POSTGRES_USER=lanes
+      - POSTGRES_PASSWORD=%{lookup('vault::lanes_db_password.value')}
+      - POSTGRES_DB=lanes
+    extra_parameters:
+      - --restart=unless-stopped
+    net:
+      - lanes
+    pull_on_start: true
+    volumes:
+      - /srv/lanes/postgres:/var/lib/postgresql/data
+    require:
+      - Class[docker]
+      - Docker_network[lanes]
+      - File[/srv/lanes/postgres]
+  lanes-server:
+    service_provider: systemd
+    image: ghcr.io/gentoomaniac/lanes-server:0.1.0
+    # the image's entrypoint is the lanes binary
+    command: -vv serve
+    env:
+      # the password must be URL-safe (hex), it is part of the URL
+      - DATABASE_URL=postgres://lanes:%{lookup('vault::lanes_db_password.value')}@lanes-postgres:5432/lanes?sslmode=disable
+      - LISTEN_ADDR=:8000
+      - COOKIE_SECURE=true
+      - PUBLIC_URL=https://lanes.srv.gentoomaniac.net
+      - REGISTRATION_MODE=invite
+      - ATTACHMENTS_DIR=/var/lib/lanes/files
+    extra_parameters:
+      - --restart=unless-stopped
+    net:
+      - lanes
+    pull_on_start: true
+    volumes:
+      - /srv/lanes/files:/var/lib/lanes/files
+    require:
+      - Class[docker]
+      - Docker_network[lanes]
+      - File[/srv/lanes/files]
+      - Docker::Run[lanes-postgres]
+  lanes-web:
+    service_provider: systemd
+    image: ghcr.io/gentoomaniac/lanes-web:0.1.0
+    env:
+      - LANES_SERVER_ADDR=lanes-server:8000
+    # nginx resolves lanes-server once at start, so restart it with every systemd restart of
+    # the server (a new container can get a new address); a restart by Docker's own restart
+    # policy isn't covered
+    extra_systemd_parameters:
+      Unit:
+        PartOf: docker-lanes-server.service
+        After: docker-lanes-server.service
+    expose:
+      - "80"
+    extra_parameters:
+      - --restart=unless-stopped
+    labels:
+      - traefik.enable=true
+      # disambiguates which of this container's two networks Traefik should reach it on
+      - traefik.docker.network=web
+      - traefik.http.routers.lanes.rule=Host(`lanes.srv.gentoomaniac.net`)
+      - traefik.http.routers.lanes.entrypoints=websecure
+      - traefik.http.routers.lanes.tls=true
+      - traefik.http.middlewares.lanes-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
+      - traefik.http.routers.lanes.middlewares=lanes-allowlist
+      - traefik.http.services.lanes.loadbalancer.server.port=80
+    net:
+      - lanes
+      - web
+    pull_on_start: true
+    require:
+      - Class[docker]
+      - Docker_network[lanes]
+      - Docker::Run[lanes-server]
   # Calendar, contacts and Office for the family, LAN only. Photos live in Immich and bulk files
   # on the NAS, so the 5 GB quota (set in /etc/nextcloud/hooks/10-settings.sh) is plenty. The first start
   # installs Nextcloud from the environment below; later changes to these variables only matter
