@@ -1,0 +1,35 @@
+---
+# DMZ hosts (VLAN 107, 10.1.107.0/24): public-facing services, isolated from the LAN by UniFi
+# and by the Traefik allowlists (homelab::dmz_ranges). Traefik has two entrypoints: `public`
+# (:8443) is the only one the WAN port forward reaches and carries only the public routers;
+# `websecure` (:443) is for the LAN (admin UIs behind homelab::trusted_ranges).
+classes:
+  - docker::networks
+  - traefik
+
+# Forgejo stays LAN only, so DMZ hosts get their Puppet code from GitHub
+hostbase::puppet_cron::repo_url: https://github.com/gentoomaniac/puppet.git
+
+docker::docker_users:
+  - marco
+
+docker::networks::networks:
+  web:
+    ensure: "present"
+
+traefik::certificates:
+  gentoomaniac_net:
+    cert: vault::gentoomaniac_net_cert.value
+    key: vault::gentoomaniac_net_key.value
+  srv_gentoomaniac_net:
+    cert: vault::srv_gentoomaniac_net_cert.value
+    key: vault::srv_gentoomaniac_net_key.value
+# the certificate for clients without a matching SNI, i.e. scanners on the public port: the
+# public name, not the internal srv one
+traefik::default_certificate: gentoomaniac_net
+traefik::entrypoints:
+  public: ":8443"
+  websecure: ":443"
+traefik::ports:
+  - 443:443/tcp
+  - 8443:8443/tcp

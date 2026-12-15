@@ -1,0 +1,7 @@
+---
+# sto-dmz-a1, MAC set in Terraform. Installed on the LAN with DHCP (PXE stays out of the DMZ);
+# the static 10.1.107.10 follows together with the move to VLAN 107.
+classes:
+  - hostbase::hostname
+
+hostbase::hostname::hostname: sto-dmz-a1.sto.gentoomaniac.net
