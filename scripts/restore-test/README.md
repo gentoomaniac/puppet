@@ -10,7 +10,7 @@ scripts/restore-test/restore-test [--job JOB] [--keep] PATH
 `PATH` is a downloaded archive (`*.tar.zst.age`) or a directory you unpacked yourself.
 
 Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault), sqlite3 and curl
-(vaultwarden, trilium, forgejo), openssl (immich, nextcloud), socat (forgejo), openssl, jq and curl (palworld, palworld_friendzone).
+(vaultwarden, trilium, forgejo), openssl (immich, lanes, nextcloud), socat (forgejo), openssl, jq and curl (palworld, palworld_friendzone).
 
 - The job comes from `--job`, else from the name: `[<host>_<job>_]<job>-<timestamp>[.tar.zst.age]`
   (the Cloud Console adds the `<host>_<job>_` prefix). It is the longest job with a file in `jobs/`
@@ -34,6 +34,7 @@ Needs podman, age, zstd, python3 with PyYAML, and per job: vault and jq (vault),
 | `vaultwarden` | `PRAGMA integrity_check` is `ok`, user and cipher counts are shown, PASS if `/alive` answers | `http://127.0.0.1:18080` |
 | `trilium` | `PRAGMA integrity_check` is `ok`, the note count is shown, PASS if `/api/health-check` answers | `http://127.0.0.1:18081` |
 | `immich` | the SQL dump (`pg_dumpall --clean`, database only, no photos) loads into a fresh Postgres of the production image with `ON_ERROR_STOP` and a complete closing line; PASS if the main tables exist and `user` has rows (counts of `user`, `album`, `asset`, `person`, `asset_face` are shown). immich-server is not started. The container has no published port; a throwaway superuser `restore` is used because the dump drops and recreates the `postgres` role and database | `podman exec -it restore-test-immich psql -U restore -d immich` |
+| `lanes` | the SQL dump (`pg_dump` of the `lanes` database) loads into a fresh Postgres of the production image with `ON_ERROR_STOP` and a complete closing line; PASS if `users` has rows and the backup has a `files` directory (counts of `users`, `boards`, `lists`, `cards`, `attachments` and the number of files are shown). lanes-server is not started. The container has no published port | `podman exec -it restore-test-lanes psql -U lanes -d lanes` |
 | `forgejo` | `PRAGMA integrity_check` is `ok`, the user, repository, push mirror and webhook counts are shown, PASS if `/api/v1/version` answers and the container has no way out (see below) | `http://127.0.0.1:18083` |
 | `nextcloud` | the SQL dump loads into a fresh Postgres of the production image (as for `immich`), then Nextcloud of the production image starts on the restored config and data: PASS if `occ status` reports it installed, not in maintenance mode and without a pending upgrade, and the users of `oc_users` are the ones `occ user:list` shows. The counts of calendars, calendar objects, address books, cards and files (`oc_filecache`) are shown. No web server runs and the containers have no network (see below) | `podman exec -it restore-test-nextcloud php /var/www/html/occ list` |
 | `palworld`, `palworld_friendzone` | the server image starts on the restored `Pal/Saved`, PASS if its REST API reports the world id of the backup and `Level.sav` is unchanged (a server that finds no world makes a new one under the same id). The admin password is a throwaway, printed at the end | game `127.0.0.1:18211/udp` (Join Multiplayer Game, no password), API `http://127.0.0.1:18212/v1/api/info` |
