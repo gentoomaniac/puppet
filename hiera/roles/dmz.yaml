@@ -5,6 +5,8 @@
 # `websecure` (:443) is for the LAN (admin UIs behind homelab::trusted_ranges).
 classes:
   - docker::networks
+  - docker::run_instance
+  - pixel_tracker
   - traefik
 
 # Forgejo stays LAN only, so DMZ hosts get their Puppet code from GitHub
@@ -33,3 +35,12 @@ traefik::entrypoints:
 traefik::ports:
   - 443:443/tcp
   - 8443:8443/tcp
+
+# The tracked sites of pixel-tracker (https://pixel.gentoomaniac.net). `pixel-tracker gen-id`
+# prints the id of a new site (12 characters of a-z and 2-7); it is embedded in the site's pages
+# and must never change. An entry takes slug, id, name, allowed_hosts, exclusions, enabled,
+# require_referer, count_bots and respect_dnt, e.g.
+#   - slug: blog
+#     id: 7k2m5q4x6c3w
+#     allowed_hosts: [blog.example.org]
+pixel_tracker::sites: []
