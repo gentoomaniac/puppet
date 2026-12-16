@@ -8,7 +8,7 @@ its own database; these files are a copy for restores and diffs, not provisionin
 python3 -m venv .venv
 .venv/bin/pip install -e scripts/grafana-dashboards
 .venv/bin/grafana-dashboards export          # refresh dashboards/ from Grafana, then commit
-.venv/bin/grafana-dashboards build backups   # regenerate dashboards/backups.json (or: build dns-zones, build truenas, build vault)
+.venv/bin/grafana-dashboards build backups   # regenerate dashboards/backups.json (or: build dns-zones, build pixel, build truenas, build vault)
 .venv/bin/grafana-dashboards push scripts/grafana-dashboards/dashboards/backups.json
 ```
 
@@ -27,6 +27,11 @@ secrets before committing it.
 The DNS zones dashboard (`dns_dashboard.py`, `build dns-zones`) shows the `dnsdata_*` metrics of
 `modules/coredns` per host: commit, time since rollout and last fetch, whether CoreDNS has been
 restarted since the rollout (live), a zone table, records per zone and rollouts as annotations.
+
+The Pixel tracker dashboard (`pixel_dashboard.py`, `build pixel`, uid `pixel-tracker`) shows the
+`pixel_*` metrics of pixel-tracker (job `pixel-tracker`) for the sites picked in the Site variable:
+page views in the range against the previous period, a world map and table per country, trends, the
+sites and the ignored requests by reason. Counters reset on restarts, so all queries use `increase()`.
 
 The TrueNAS dashboard (`truenas_dashboard.py`, `build truenas`, uid `ruU9VdNMk`) shows the
 `truenas_*` metrics of the graphite-exporter that receives the Netdata export of TrueNAS SCALE

@@ -2,7 +2,7 @@
 """Back up and publish the Grafana dashboards and alert rules of grafana.srv.gentoomaniac.net.
 
   export               save every dashboard to dashboards/<uid>.json (the backup in this repo)
-  build NAME           write dashboards/<uid>.json of a dashboard built in code (backups, dns-zones, truenas, vault)
+  build NAME           write dashboards/<uid>.json of a dashboard built in code (backups, dns-zones, pixel, truenas, vault)
   push FILE...         create or overwrite dashboards from saved JSON files
   export-alerts        save every alert rule group to alerts/<folder>/<group>.json
   push-alerts FILE...  replace alert rule groups with saved JSON files (rules missing from a file are deleted)
@@ -20,6 +20,7 @@ import urllib.request
 
 import backups_dashboard
 import dns_dashboard
+import pixel_dashboard
 import truenas_dashboard
 import vault_dashboard
 
@@ -30,8 +31,8 @@ VOLATILE_FIELDS = ('id', 'version', 'iteration')
 ALERT_DIR = pathlib.Path(__file__).resolve().parent / 'alerts'
 # set by Grafana per rule; left out like VOLATILE_FIELDS
 VOLATILE_RULE_FIELDS = ('id', 'orgID', 'updated', 'provenance')
-BUILT_DASHBOARDS = {'backups': backups_dashboard, 'dns-zones': dns_dashboard, 'truenas': truenas_dashboard,
-                    'vault': vault_dashboard}
+BUILT_DASHBOARDS = {'backups': backups_dashboard, 'dns-zones': dns_dashboard, 'pixel': pixel_dashboard,
+                    'truenas': truenas_dashboard, 'vault': vault_dashboard}
 
 
 def token():
