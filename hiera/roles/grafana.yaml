@@ -349,6 +349,12 @@ resources:
             static_configs:
               - targets:
                 - shelly-exporter.srv.gentoomaniac.net:443
+          # page views per country, from the LAN-only admin router of pixel-tracker on sto-dmz-a1
+          - job_name: "pixel-tracker"
+            scheme: https
+            static_configs:
+              - targets:
+                - pixel.srv.gentoomaniac.net:443
           # metrics pushed by scripts; honor_labels keeps their job/instance labels
           - job_name: "pushgateway"
             honor_labels: true
