@@ -32,15 +32,16 @@ class pixel_tracker (
   # world readable.
   file { $geoip_dir:
     ensure  => directory,
+    mode    => '0755',
     require => Btrfs::Subvolume[$base_dir],
   }
 
-  $update_geoip = '/usr/local/bin/update-geoip'
+  $update_geoip = '/usr/local/bin/update-pixel-tracker-geoip'
 
   file { $update_geoip:
     ensure => file,
     mode   => '0755',
-    source => 'puppet:///modules/pixel_tracker/update-geoip',
+    source => 'puppet:///modules/pixel_tracker/update-pixel-tracker-geoip',
   }
 
   # The tracker starts without the database and picks it up when it appears, so there is no
