@@ -76,5 +76,7 @@ class pixel_tracker (
       'sites'           => $sites,
     }),
     require => Btrfs::Subvolume[$base_dir],
+    # the tracker reads its config only at startup
+    notify  => Docker::Run['pixel-tracker'],
   }
 }

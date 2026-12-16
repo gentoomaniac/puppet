@@ -44,3 +44,59 @@ traefik::ports:
 #     id: 7k2m5q4x6c3w
 #     allowed_hosts: [blog.example.org]
 pixel_tracker::sites: []
+
+docker::run_instance::instance:
+  # Counts page views per country with a tracking pixel, https://pixel.gentoomaniac.net/p/...
+  # The image is a scratch image without a shell, so there is nothing to exec into; it keeps no
+  # state and writes nothing, hence the read-only root and no capabilities.
+  pixel-tracker:
+    service_provider: systemd
+    image: ghcr.io/gentoomaniac/pixel-tracker:v0.1.0-amd64
+    # -v logs warnings, by default only errors
+    command: serve --config /etc/pixel-tracker/config.yaml -v
+    expose:
+      - 8080/tcp
+      - 8081/tcp
+    extra_parameters:
+      - --restart=unless-stopped
+      - --read-only
+      - --cap-drop=ALL
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      # PRIVACY: the public router must never get an access log with client IPs (GDPR, and the
+      # point of the tracker is counting without storing them). Traefik has no access log on this
+      # host (the traefik class sets none); if one is ever added, filter this router out of it.
+      - traefik.http.routers.pixel.rule=Host(`pixel.gentoomaniac.net`) && PathPrefix(`/p/`)
+      - traefik.http.routers.pixel.entrypoints=public
+      - traefik.http.routers.pixel.tls=true
+      - traefik.http.routers.pixel.service=pixel
+      - traefik.http.routers.pixel.middlewares=pixel-ratelimit
+      # per source address: 20 requests per second on average, bursts of 40. A page view is
+      # one request, so this only stops a client that hammers the endpoint to inflate the counters.
+      - traefik.http.middlewares.pixel-ratelimit.ratelimit.average=20
+      - traefik.http.middlewares.pixel-ratelimit.ratelimit.burst=40
+      - traefik.http.services.pixel.loadbalancer.server.port=8080
+      # the health endpoint is on the admin port
+      - traefik.http.services.pixel.loadbalancer.healthcheck.path=/healthz
+      - traefik.http.services.pixel.loadbalancer.healthcheck.port=8081
+      - traefik.http.services.pixel.loadbalancer.healthcheck.interval=30s
+      # /metrics and /healthz, LAN only
+      - traefik.http.routers.pixel-admin.rule=Host(`pixel.srv.gentoomaniac.net`)
+      - traefik.http.routers.pixel-admin.entrypoints=websecure
+      - traefik.http.routers.pixel-admin.tls=true
+      - traefik.http.routers.pixel-admin.service=pixel-admin
+      - traefik.http.middlewares.pixel-admin-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
+      - traefik.http.routers.pixel-admin.middlewares=pixel-admin-allowlist
+      - traefik.http.services.pixel-admin.loadbalancer.server.port=8081
+    net:
+      - web
+    pull_on_start: true
+    volumes:
+      - /srv/pixel-tracker/config.yaml:/etc/pixel-tracker/config.yaml:ro
+      - /srv/pixel-tracker/geoip:/data:ro
+    require:
+      - Class[docker]
+      - Docker_network[web]
+      - File[/srv/pixel-tracker/config.yaml]
+      - File[/srv/pixel-tracker/geoip]
