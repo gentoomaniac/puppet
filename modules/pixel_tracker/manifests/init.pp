@@ -35,6 +35,35 @@ class pixel_tracker (
     require => Btrfs::Subvolume[$base_dir],
   }
 
+  $update_geoip = '/usr/local/bin/update-geoip'
+
+  file { $update_geoip:
+    ensure => file,
+    mode   => '0755',
+    source => 'puppet:///modules/pixel_tracker/update-geoip',
+  }
+
+  # The tracker starts without the database and picks it up when it appears, so there is no
+  # ordering with the container.
+  exec { 'download geoip database':
+    command => "${update_geoip} ${geoip_dir}",
+    creates => "${geoip_dir}/dbip-country-lite.mmdb",
+    path    => ['/usr/local/bin', '/usr/bin', '/bin'],
+    require => [File[$update_geoip], File[$geoip_dir]],
+  }
+
+  # DB-IP publishes monthly, on a day that varies. A run on the 1st would fall back to the previous
+  # month's file and keep it for a month, so run weekly instead of monthly.
+  timer { 'pixel-tracker-geoip':
+    description          => 'Download the DB-IP country database for pixel-tracker',
+    command              => "${update_geoip} ${geoip_dir}",
+    on_calendar          => 'weekly',
+    randomized_delay_sec => '1d',
+    after                => ['network-online.target'],
+    wants                => ['network-online.target'],
+    require              => [File[$update_geoip], File[$geoip_dir]],
+  }
+
   file { "${base_dir}/config.yaml":
     ensure  => file,
     mode    => '0644',
