@@ -43,7 +43,10 @@ traefik::ports:
 #   - slug: blog
 #     id: 7k2m5q4x6c3w
 #     allowed_hosts: [blog.example.org]
-pixel_tracker::sites: []
+pixel_tracker::sites:
+  - slug: wor-timeline
+    id: 4bdtimlcxtot
+    allowed_hosts: [wor-timeline.statichost.page]
 
 docker::run_instance::instance:
   # Counts page views per country with a tracking pixel, https://pixel.gentoomaniac.net/p/...
