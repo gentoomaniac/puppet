@@ -84,6 +84,15 @@ docker::run_instance::instance:
       - traefik.http.services.pixel.loadbalancer.healthcheck.path=/healthz
       - traefik.http.services.pixel.loadbalancer.healthcheck.port=8081
       - traefik.http.services.pixel.loadbalancer.healthcheck.interval=30s
+      # Everything else on the public entrypoint (other paths, other hosts, scanners) also goes
+      # to the tracker, which answers a bare 404, instead of Traefik's "404 page not found" that
+      # names the proxy. Lowest priority, so the pixel router always wins.
+      - traefik.http.routers.pixel-catchall.rule=PathPrefix(`/`)
+      - traefik.http.routers.pixel-catchall.priority=1
+      - traefik.http.routers.pixel-catchall.entrypoints=public
+      - traefik.http.routers.pixel-catchall.tls=true
+      - traefik.http.routers.pixel-catchall.service=pixel
+      - traefik.http.routers.pixel-catchall.middlewares=pixel-ratelimit
       # /metrics and /healthz, LAN only
       - traefik.http.routers.pixel-admin.rule=Host(`pixel.srv.gentoomaniac.net`)
       - traefik.http.routers.pixel-admin.entrypoints=websecure
