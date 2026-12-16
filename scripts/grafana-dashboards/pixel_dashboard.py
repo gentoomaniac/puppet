@@ -17,8 +17,18 @@ IGNORED = 'pixel_ignored_total{site=~"$site"}'
 
 
 def views(by="", window=RANGE, offset="", selector=HITS):
-    """Page views in the window, summed over `by`; offset shifts the window into the past."""
-    return f"sum{f' by ({by})' if by else ''} (increase({selector}[{window}]{f' offset {offset}' if offset else ''}))"
+    """Page views in the window, summed over `by`; offset shifts the window into the past.
+
+    increase() never counts a series' first sample, and a series created by its first hit starts at 1,
+    so without an offset a series that appeared within the window counts with its value instead. With
+    an offset that would need `offset + window`, which PromQL can't add up, so the previous period
+    keeps plain increase(); pixel-tracker creating its series at 0 makes the difference moot.
+    """
+    sel = f"{selector}[{window}]{f' offset {offset}' if offset else ''}"
+    expr = f"increase({sel})"
+    if not offset:
+        expr = f"(increase({sel}) and {selector} offset {window}) or ({selector} unless {selector} offset {window})"
+    return f"sum{f' by ({by})' if by else ''} ({expr})"
 
 
 def change_percent(by=""):
