@@ -632,7 +632,7 @@ docker::run_instance::instance:
       - File[/srv/lanes/postgres]
   lanes-server:
     service_provider: systemd
-    image: ghcr.io/gentoomaniac/lanes-server:0.6.0
+    image: ghcr.io/gentoomaniac/lanes-server:0.8.0
     # the image's entrypoint is the lanes binary
     command: -vv serve
     env:
@@ -661,7 +661,7 @@ docker::run_instance::instance:
       - Docker::Run[lanes-postgres]
   lanes-web:
     service_provider: systemd
-    image: ghcr.io/gentoomaniac/lanes-web:0.6.0
+    image: ghcr.io/gentoomaniac/lanes-web:0.8.0
     env:
       - LANES_SERVER_ADDR=lanes-server:8000
     # nginx resolves lanes-server once at start, so restart it with every systemd restart of
