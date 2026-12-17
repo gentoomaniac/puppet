@@ -367,6 +367,10 @@ docker::volumes::volumes:
         - o=addr=192.168.0.5,nolock,hard,bg,tcp,intr,rsize=131072,wsize=131072,noatime,rw
         - device=:/mnt/tank0/photos
 
+# The Lanes release, shared by the server and the web image: the two must always run the same
+# version. The image tags have no `v`, unlike the git tag.
+lanes::version: "0.8.0"
+
 docker::run_instance::instance:
   # agent-messenger broker (nats-server and busd). Agents connect straight to the published ports:
   # 4222 password and enrollment logins, 4223 certificate logins; both are TLS with the bus's own CA,
@@ -611,7 +615,7 @@ docker::run_instance::instance:
       - Docker::Run[immich-postgres]
       - Docker::Run[immich-redis]
   # Lanes, a kanban board: postgres, the API server and the nginx with the web app. Only the
-  # nginx is reachable from Traefik. The image tags have no `v`, unlike the git tag.
+  # nginx is reachable from Traefik.
   lanes-postgres:
     service_provider: systemd
     image: postgres:17.12
@@ -632,7 +636,7 @@ docker::run_instance::instance:
       - File[/srv/lanes/postgres]
   lanes-server:
     service_provider: systemd
-    image: ghcr.io/gentoomaniac/lanes-server:0.8.0
+    image: ghcr.io/gentoomaniac/lanes-server:%{lookup('lanes::version')}
     # the image's entrypoint is the lanes binary
     command: -vv serve
     env:
@@ -661,7 +665,7 @@ docker::run_instance::instance:
       - Docker::Run[lanes-postgres]
   lanes-web:
     service_provider: systemd
-    image: ghcr.io/gentoomaniac/lanes-web:0.8.0
+    image: ghcr.io/gentoomaniac/lanes-web:%{lookup('lanes::version')}
     env:
       - LANES_SERVER_ADDR=lanes-server:8000
     # nginx resolves lanes-server once at start, so restart it with every systemd restart of
