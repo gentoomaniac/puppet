@@ -663,6 +663,14 @@ docker::run_instance::instance:
       - Docker_network[lanes]
       - File[/srv/lanes/files]
       - Docker::Run[lanes-postgres]
+      # Puppet updates the web container first and the server last. The server's restart also
+      # restarts the web container (PartOf below), so the web start script must be new by then.
+      # The other way round (0.8.0), the web container came back on its old image, most likely
+      # because Puppet's own restart of it ran while the PartOf restart was still in progress.
+      # On a fresh host the web container starts before the server exists, so its nginx can't
+      # resolve it and the unit may hit its start limit and stay failed; the next Puppet run
+      # starts it again.
+      - Docker::Run[lanes-web]
   lanes-web:
     service_provider: systemd
     image: ghcr.io/gentoomaniac/lanes-web:%{lookup('lanes::version')}
@@ -696,7 +704,7 @@ docker::run_instance::instance:
     require:
       - Class[docker]
       - Docker_network[lanes]
-      - Docker::Run[lanes-server]
+      - Docker_network[web]
   # Calendar, contacts and Office for the family, LAN only. Photos live in Immich and bulk files
   # on the NAS, so the 5 GB quota (set in /etc/nextcloud/hooks/10-settings.sh) is plenty. The first start
   # installs Nextcloud from the environment below; later changes to these variables only matter
