@@ -369,7 +369,7 @@ docker::volumes::volumes:
 
 # The Lanes release, shared by the server and the web image: the two must always run the same
 # version. The image tags have no `v`, unlike the git tag.
-lanes::version: "0.9.0"
+lanes::version: "0.10.0"
 
 docker::run_instance::instance:
   # agent-messenger broker (nats-server and busd). Agents connect straight to the published ports:
