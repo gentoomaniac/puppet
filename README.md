@@ -2,6 +2,30 @@
 
 Masterless `puppet apply` setup for the Arch Linux hosts.
 
+## Applications
+
+What each role runs, from `hiera/roles/` and the classes they include. Everything runs in a
+container unless marked *(host)*: those are packages, systemd services and timers on the host
+itself. A host's role is the middle part of its hostname, `<pod>-<role>-<pool><n>`
+(`lib/facter/role.rb`); the hosts are listed in `hiera/mac/`. The roles marked † also run Traefik
+as their reverse proxy, the ones marked ‡ have backups (see [Backups](#backups)). Keep this table
+in step with the role files.
+
+| Role | Hosts | Applications |
+|---|---|---|
+| every host | all | node-exporter, cAdvisor (`hiera/hostbase.yaml`) |
+| coredns | sto-coredns-a1, sto-coredns-c1 | CoreDNS |
+| dev †‡ | sto-dev-a1 | Forgejo; Immich (server, machine learning, Postgres, Valkey); Lanes (server, web, Postgres); Nextcloud (Postgres, Valkey, `nextcloud-cron` timer *(host)*) with Collabora; Roundcube; Trilium; agent-bus and agent-bus-monitor |
+| dmz † | sto-dmz-a1 | pixel-tracker (Traefik also has a `public` entrypoint here) |
+| grafana † | sto-grafana-b1 | Grafana with its image renderer; Prometheus, Pushgateway, Tempo, OpenTelemetry Collector; exporters for TrueNAS, Proxmox, Graphite and Shelly; PostgreSQL with the `electricity` database, which spot-price-fetcher *(host, package and timer)* fills |
+| homeassistant | sto-homeassistant-a1 | Home Assistant |
+| infra † | sto-infra-b1 | Authelia; the homelab pacman repo, built daily (`arch_pkg_host`); kickstart nginx; certbot; `clouddns-updater` timer *(host)*; fail2ban *(host)* |
+| nzbget † | sto-nzbget-b1 | NZBGet |
+| palworld ‡ | sto-palworld-a1 | two Palworld servers (`palworld`, `palworld_friendzone`) |
+| plex † | sto-plex-a1 | Plex, Tautulli, Radarr and Sonarr (each with a `-kids` instance), Lidarr, Readarr, youtube-dl |
+| vault †‡ | sto-vault-b1 | Vault, vault-audit-metrics (Vector), Vaultwarden; `vault-unseal` and `vault-audit-rotate` timers *(host)* |
+| windrose | none yet | Docker and `/srv/windrose` only |
+
 ## Checks
 
 CI (`.github/workflows/ci.yml`) runs the same tasks you can run locally:
