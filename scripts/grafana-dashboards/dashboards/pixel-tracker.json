@@ -55,7 +55,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)) or vector(0)",
+          "expr": "sum (increase(pixel_hits_total{site=~\"$site\"}[$__range])) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -178,7 +178,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "(sum ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)) / (sum (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
+          "expr": "(sum (increase(pixel_hits_total{site=~\"$site\"}[$__range])) / (sum (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -237,7 +237,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "count(sum by (country) ((increase(pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"}[$__range]) and pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} offset $__range) or (pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} unless pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} offset $__range)) > 0) or vector(0)",
+          "expr": "count(sum by (country) (increase(pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"}[$__range])) > 0) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -297,7 +297,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "100 * sum ((increase(pixel_ignored_total{site=~\"$site\"}[$__range]) and pixel_ignored_total{site=~\"$site\"} offset $__range) or (pixel_ignored_total{site=~\"$site\"} unless pixel_ignored_total{site=~\"$site\"} offset $__range)) / (sum ((increase(pixel_ignored_total{site=~\"$site\"}[$__range]) and pixel_ignored_total{site=~\"$site\"} offset $__range) or (pixel_ignored_total{site=~\"$site\"} unless pixel_ignored_total{site=~\"$site\"} offset $__range)) + (sum ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)) or vector(0)))",
+          "expr": "100 * sum (increase(pixel_ignored_total{site=~\"$site\"}[$__range])) / (sum (increase(pixel_ignored_total{site=~\"$site\"}[$__range])) + (sum (increase(pixel_hits_total{site=~\"$site\"}[$__range])) or vector(0)))",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -468,7 +468,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (site) ((increase(pixel_hits_total{site=~\"$site\"}[$__interval]) and pixel_hits_total{site=~\"$site\"} offset $__interval) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__interval))",
+          "expr": "sum by (site) (increase(pixel_hits_total{site=~\"$site\"}[$__interval]))",
           "legendFormat": "{{site}}",
           "range": true,
           "refId": "A"
@@ -532,7 +532,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum ((increase(pixel_hits_total{site=~\"$site\"}[1d]) and pixel_hits_total{site=~\"$site\"} offset 1d) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset 1d))",
+          "expr": "sum (increase(pixel_hits_total{site=~\"$site\"}[1d]))",
           "legendFormat": "Last 24 hours",
           "range": true,
           "refId": "A"
@@ -542,7 +542,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum ((increase(pixel_hits_total{site=~\"$site\"}[7d]) and pixel_hits_total{site=~\"$site\"} offset 7d) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset 7d)) / 7",
+          "expr": "sum (increase(pixel_hits_total{site=~\"$site\"}[7d])) / 7",
           "legendFormat": "7-day average",
           "range": true,
           "refId": "B"
@@ -596,7 +596,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "(sum ((increase(pixel_hits_total{site=~\"$site\"}[7d]) and pixel_hits_total{site=~\"$site\"} offset 7d) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset 7d)) / (sum (increase(pixel_hits_total{site=~\"$site\"}[7d] offset 7d)) > 0) - 1) * 100",
+          "expr": "(sum (increase(pixel_hits_total{site=~\"$site\"}[7d])) / (sum (increase(pixel_hits_total{site=~\"$site\"}[7d] offset 7d)) > 0) - 1) * 100",
           "legendFormat": "Change",
           "range": true,
           "refId": "A"
@@ -706,7 +706,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (country) ((increase(pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"}[$__range]) and pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} offset $__range) or (pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} unless pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"} offset $__range))",
+          "expr": "sum by (country) (increase(pixel_hits_total{site=~\"$site\", country!~\"private|unknown\"}[$__range])) > 0",
           "format": "table",
           "instant": true,
           "range": false,
@@ -721,7 +721,7 @@
         "type": "prometheus",
         "uid": "bdx83b2uusrgga"
       },
-      "description": "Page views in the time range against the previous period",
+      "description": "Countries with page views in the time range or the previous period, against the previous period",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -793,7 +793,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (country) ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range))",
+          "expr": "sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) and ((sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) > 0) or (sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -804,7 +804,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range))",
+          "expr": "sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) and ((sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) > 0) or (sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -815,7 +815,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "(sum by (country) ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)) / (sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
+          "expr": "(sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) / (sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
           "format": "table",
           "instant": true,
           "range": false,
@@ -896,7 +896,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (country) ((increase(pixel_hits_total{site=~\"$site\"}[$__interval]) and pixel_hits_total{site=~\"$site\"} offset $__interval) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__interval)) and topk(10, sum by (country) ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)))",
+          "expr": "sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__interval])) and topk(10, sum by (country) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) > 0)",
           "legendFormat": "{{country}}",
           "range": true,
           "refId": "A"
@@ -995,7 +995,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (site) ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range))",
+          "expr": "sum by (site) (increase(pixel_hits_total{site=~\"$site\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -1017,7 +1017,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "(sum by (site) ((increase(pixel_hits_total{site=~\"$site\"}[$__range]) and pixel_hits_total{site=~\"$site\"} offset $__range) or (pixel_hits_total{site=~\"$site\"} unless pixel_hits_total{site=~\"$site\"} offset $__range)) / (sum by (site) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
+          "expr": "(sum by (site) (increase(pixel_hits_total{site=~\"$site\"}[$__range])) / (sum by (site) (increase(pixel_hits_total{site=~\"$site\"}[$__range] offset $__range)) > 0) - 1) * 100",
           "format": "table",
           "instant": true,
           "range": false,
@@ -1028,7 +1028,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (site) ((increase(pixel_ignored_total{site=~\"$site\"}[$__range]) and pixel_ignored_total{site=~\"$site\"} offset $__range) or (pixel_ignored_total{site=~\"$site\"} unless pixel_ignored_total{site=~\"$site\"} offset $__range))",
+          "expr": "sum by (site) (increase(pixel_ignored_total{site=~\"$site\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -1138,7 +1138,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (reason) ((increase(pixel_ignored_total{site=~\"$site\"}[$__interval]) and pixel_ignored_total{site=~\"$site\"} offset $__interval) or (pixel_ignored_total{site=~\"$site\"} unless pixel_ignored_total{site=~\"$site\"} offset $__interval))",
+          "expr": "sum by (reason) (increase(pixel_ignored_total{site=~\"$site\"}[$__interval]))",
           "legendFormat": "{{reason}}",
           "range": true,
           "refId": "A"
@@ -1196,7 +1196,7 @@
             "type": "prometheus",
             "uid": "bdx83b2uusrgga"
           },
-          "expr": "sum by (reason) ((increase(pixel_ignored_total{site=~\"$site\"}[$__range]) and pixel_ignored_total{site=~\"$site\"} offset $__range) or (pixel_ignored_total{site=~\"$site\"} unless pixel_ignored_total{site=~\"$site\"} offset $__range))",
+          "expr": "sum by (reason) (increase(pixel_ignored_total{site=~\"$site\"}[$__range])) > 0",
           "instant": true,
           "legendFormat": "{{reason}}",
           "range": false,

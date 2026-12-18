@@ -2,13 +2,14 @@
 
 Metrics come from the Prometheus job "pixel-tracker" (modules/pixel_tracker): pixel_hits_total{site,country},
 pixel_ignored_total{site,reason}, pixel_site_info{site,name,enabled} and the geo database build time. The
-counters reset when the container restarts, so every query goes through increase(). A hit series for a
-country appears with its first hit, so counts that can be empty fall back to vector(0).
+counters reset when the container restarts, so every query goes through increase(). Since v0.1.1 the tracker
+creates a hit series at 0 for every site and country, so per-country panels keep only countries with views
+(`> 0`); otherwise the map and the table would list all of them.
 """
 
 DS = {"type": "prometheus", "uid": "bdx83b2uusrgga"}  # the Prometheus datasource on grafana.srv
 GEO_DB_STALE_AFTER_SECONDS = 45 * 24 * 3600  # DB-IP publishes monthly; older means the update stopped
-TOP_COUNTRIES = 10  # countries in the "over time" panel; the table lists all of them
+TOP_COUNTRIES = 10  # countries in the "over time" panel; the table lists every country with views
 RANGE = "$__range"
 
 HITS = 'pixel_hits_total{site=~"$site"}'
@@ -19,16 +20,17 @@ IGNORED = 'pixel_ignored_total{site=~"$site"}'
 def views(by="", window=RANGE, offset="", selector=HITS):
     """Page views in the window, summed over `by`; offset shifts the window into the past.
 
-    increase() never counts a series' first sample, and a series created by its first hit starts at 1,
-    so without an offset a series that appeared within the window counts with its value instead. With
-    an offset that would need `offset + window`, which PromQL can't add up, so the previous period
-    keeps plain increase(); pixel-tracker creating its series at 0 makes the difference moot.
+    Plain increase(), which never counts a series' first sample. Since v0.1.1 pixel-tracker creates
+    every series at 0, so that sample is no hit. The earlier fallback took the current value of a series
+    that is younger than the window, which is wrong after a counter reset (a container restart).
     """
     sel = f"{selector}[{window}]{f' offset {offset}' if offset else ''}"
-    expr = f"increase({sel})"
-    if not offset:
-        expr = f"(increase({sel}) and {selector} offset {window}) or ({selector} unless {selector} offset {window})"
-    return f"sum{f' by ({by})' if by else ''} ({expr})"
+    return f"sum{f' by ({by})' if by else ''} (increase({sel}))"
+
+
+def with_views(by):
+    """Groups of `by` with page views in the time range or in the period before it."""
+    return f"(({views(by)} > 0) or ({views(by, offset=RANGE)} > 0))"
 
 
 def change_percent(by=""):
@@ -123,7 +125,7 @@ def build():
 
         row("Countries", 21),
         panel("geomap", "Page views by country", 0, 22, 14, 12,
-              [table_query(views("country", selector=HITS_ON_MAP))],
+              [table_query(f'{views("country", selector=HITS_ON_MAP)} > 0')],
               description="Page views in the time range; private and unknown addresses are left out",
               fieldConfig={"defaults": {"unit": "none", "decimals": 0, "color": {"mode": "continuous-BlPu"},
                                         "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": None}]}},
@@ -139,8 +141,10 @@ def build():
                                        "color": {"field": "Value", "fixed": "dark-green"}, "opacity": 0.7,
                                        "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"}}}}]}),
         panel("table", "Top countries", 14, 22, 10, 12,
-              [table_query(views("country")), table_query(views("country", offset=RANGE)), table_query(change_percent("country"))],
-              description="Page views in the time range against the previous period",
+              [table_query(f'{views("country")} and {with_views("country")}'),
+               table_query(f'{views("country", offset=RANGE)} and {with_views("country")}'),
+               table_query(change_percent("country"))],
+              description="Countries with page views in the time range or the previous period, against the previous period",
               fieldConfig={"defaults": {"custom": {"align": "auto"}, "decimals": 0},
                            "overrides": [override("Change", change_cell)]},
               options={"showHeader": True, "cellHeight": "sm", "sortBy": [{"displayName": "Page views", "desc": True}]},
@@ -152,7 +156,7 @@ def build():
                       "renameByName": {"country": "Country", "Value #A": "Page views", "Value #B": "Previous period",
                                        "Value #C": "Change"}}}]),
         ts(f"Top {TOP_COUNTRIES} countries over time", 0, 34, 24,
-           [(f"{views('country', '$__interval')} and topk({TOP_COUNTRIES}, {views('country')})", "{{country}}")],
+           [(f"{views('country', '$__interval')} and topk({TOP_COUNTRIES}, {views('country')} > 0)", "{{country}}")],
            stack=True, bars=True, desc=f"Page views per country; only the {TOP_COUNTRIES} countries with most views in the time range"),
 
         row("Sites", 42),
@@ -176,7 +180,7 @@ def build():
            [(views("reason", "$__interval", selector=IGNORED), "{{reason}}")], stack=True, bars=True,
            desc="Requests that were not counted, by reason; unknown_site means a site ID that is not configured"),
         panel("piechart", "Ignored by reason", 16, 50, 8, 8,
-              [{"expr": views("reason", selector=IGNORED), "legendFormat": "{{reason}}", "instant": True, "range": False}],
+              [{"expr": f'{views("reason", selector=IGNORED)} > 0', "legendFormat": "{{reason}}", "instant": True, "range": False}],
               description="Requests that were not counted in the time range",
               fieldConfig={"defaults": {"unit": "none", "decimals": 0}, "overrides": []},
               options={"pieType": "donut", "displayLabels": ["value"], "legend": {"displayMode": "table", "placement": "right", "values": ["value"]},
