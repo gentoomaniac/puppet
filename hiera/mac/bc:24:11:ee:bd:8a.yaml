@@ -1,5 +1,4 @@
 ---
-# placeholder MAC: rename this file to the new VM's MAC once it exists
 classes:
   - hostbase::hostname
 
