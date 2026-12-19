@@ -4,6 +4,7 @@ classes:
   - docker::run_instance
   - postgresql
   - traefik
+  - backup
 
 resources:
   # spot-price-fetcher: day-ahead spot prices into the electricity database
@@ -881,6 +882,34 @@ resources:
 
 docker::docker_users:
   - marco
+
+# nightly encrypted full backups: Grafana's own data (dashboards, users, alerting) and the
+# electricity database. Prometheus, Tempo and the Pushgateway are not backed up.
+# write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
+# (Vault `puppet/common/backup_gcs_key`, hiera `vault::backup_gcs_key.value`)
+backup::gcs_bucket: gentoomaniac-service-backups
+backup::jobs:
+  grafana:
+    subvolume: /srv/grafana
+    include: ["."]
+    # rendered panels, alert screenshots, reports and CSV exports; `./` keeps tar from
+    # matching folders of the same name deeper down (in plugins)
+    exclude: [./csv, ./pdf, ./png]
+    # SQLite: the btrfs snapshot is crash-consistent, which SQLite recovers from like a power cut
+    required: [grafana.db]
+  # the dump sits next to the data folder (18/docker), not in it
+  electricity:
+    subvolume: /srv/postgres
+    include: [db-dump]
+    required: [db-dump/electricity.sql]
+    command_timeout: 1800
+    pre_command: |-
+      dump=/srv/postgres/db-dump/electricity.sql
+      mkdir -p /srv/postgres/db-dump
+      rm -f "$dump" "$dump.tmp"
+      docker exec postgres pg_dump --username=postgres --dbname=electricity --clean --if-exists >"$dump.tmp"
+      mv "$dump.tmp" "$dump"
+    post_command: rm -f /srv/postgres/db-dump/electricity.sql /srv/postgres/db-dump/electricity.sql.tmp
 
 # reached as postgres:5432 from containers on the web network (e.g. grafana) and on
 # port 5432 of this host from the LAN (e.g. spot-price-fetcher)

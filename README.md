@@ -17,7 +17,7 @@ in step with the role files.
 | coredns | sto-coredns-a1, sto-coredns-c1 | CoreDNS |
 | dev †‡ | sto-dev-a1 | Forgejo; Immich (server, machine learning, Postgres, Valkey); Lanes (server, web, Postgres); Nextcloud (Postgres, Valkey, `nextcloud-cron` timer *(host)*) with Collabora; Roundcube; Trilium; agent-bus and agent-bus-monitor |
 | dmz † | sto-dmz-a1 | pixel-tracker (Traefik also has a `public` entrypoint here) |
-| grafana † | sto-grafana-b1 | Grafana with its image renderer; Prometheus, Pushgateway, Tempo, OpenTelemetry Collector; exporters for TrueNAS, Proxmox, Graphite and Shelly; PostgreSQL with the `electricity` database, which spot-price-fetcher *(host, package and timer)* fills |
+| grafana †‡ | sto-grafana-b1 | Grafana with its image renderer; Prometheus, Pushgateway, Tempo, OpenTelemetry Collector; exporters for TrueNAS, Proxmox, Graphite and Shelly; PostgreSQL with the `electricity` database, which spot-price-fetcher *(host, package and timer)* fills |
 | homeassistant | sto-homeassistant-a1 | Home Assistant |
 | infra † | sto-infra-b1 | Authelia; the homelab pacman repo, built daily (`arch_pkg_host`); kickstart nginx; certbot; `clouddns-updater` timer *(host)*; fail2ban *(host)* |
 | nzbget † | sto-nzbget-b1 | NZBGet |
@@ -112,7 +112,7 @@ one self-contained archive (`tar | zstd | age`) to the outbox `/var/backups/outb
 (kept 3 days) next to a `.sha256` and a `.json` manifest, and uploads all three to a write-once
 GCS bucket if `backup::gcs_bucket` is set (then the service-account key comes from the Vault key
 `backup_gcs_key`). Hosts only hold the age *public* keys. The vault role uses it (jobs `vault` and
-`vaultwarden`, bucket `gentoomaniac-service-backups`), the dev role too (jobs `trilium`, `forgejo` without repositories and release assets, `immich` with only the database as a SQL dump, and `nextcloud` with a SQL dump, config and user data, taken in maintenance mode, and `lanes` with a SQL dump and the attachments). Metrics are listed below.
+`vaultwarden`, bucket `gentoomaniac-service-backups`), the dev role too (jobs `trilium`, `forgejo` without repositories and release assets, `immich` with only the database as a SQL dump, and `nextcloud` with a SQL dump, config and user data, taken in maintenance mode, and `lanes` with a SQL dump and the attachments). The grafana role backs up Grafana's data (job `grafana`) and the electricity database as a SQL dump (job `electricity`), not Prometheus. Metrics are listed below.
 
 ```yaml
 backup::age_recipients:
