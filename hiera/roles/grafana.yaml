@@ -275,6 +275,15 @@ resources:
                 - sto-plex-a1.sto.gentoomaniac.net:9100
                 - sto-proxmox-a1.sto.gentoomaniac.net:9100
                 - sto-vault-b1.sto.gentoomaniac.net:9100
+          # node exporter on client machines; they go offline at times, so `up` == 0 here is
+          # expected and nothing alerts on it
+          - job_name: "clients"
+            scrape_interval: 15s
+            static_configs:
+              - targets:
+                - 10.1.1.107:9100
+                - 10.1.1.154:9100
+                - 10.1.1.177:9100
           - job_name: "cadvisor"
             static_configs:
               - targets:
