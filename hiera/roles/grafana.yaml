@@ -356,6 +356,12 @@ resources:
             static_configs:
               - targets:
                 - pixel.srv.gentoomaniac.net:443
+          # the dk2 game project's metrics endpoint
+          - job_name: "dk2"
+            scrape_interval: 30s
+            static_configs:
+              - targets:
+                - 10.1.1.154:8004
           # metrics pushed by scripts; honor_labels keeps their job/instance labels
           - job_name: "pushgateway"
             honor_labels: true
