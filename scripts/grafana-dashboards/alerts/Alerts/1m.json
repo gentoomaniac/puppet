@@ -100,7 +100,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "label_replace(\n(node_filesystem_size_bytes{fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"} - node_filesystem_avail_bytes{fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"}) / node_filesystem_size_bytes{fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"},\n  \"short_instance\",\n  \"$1\",\n  \"instance\",\n  \"^([^.]+)\\\\..*\"\n)",
+            "expr": "label_replace(\n(node_filesystem_size_bytes{job=\"nodeexporter\", fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"} - node_filesystem_avail_bytes{job=\"nodeexporter\", fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"}) / node_filesystem_size_bytes{job=\"nodeexporter\", fstype=~'ext4|btrfs', mountpoint=~\"/|/boot|/srv\"},\n  \"short_instance\",\n  \"$1\",\n  \"instance\",\n  \"^([^.]+)\\\\..*\"\n)",
             "instant": true,
             "intervalMs": 1000,
             "legendFormat": "{{short_instance}} - {{mountpoint}}",
@@ -270,7 +270,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "label_replace(\n  sum by(nodename) (node_uname_info),\n  \"short_nodename\",\n  \"$1\",\n  \"nodename\",\n  \"^([^.]+)\\\\..*\"\n)",
+            "expr": "label_replace(\n  sum by(nodename) (node_uname_info{job=\"nodeexporter\"}),\n  \"short_nodename\",\n  \"$1\",\n  \"nodename\",\n  \"^([^.]+)\\\\..*\"\n)",
             "instant": true,
             "intervalMs": 1000,
             "legendFormat": "{{short_nodename}}",
@@ -356,7 +356,7 @@
           "datasourceUid": "bdx83b2uusrgga",
           "model": {
             "editorMode": "code",
-            "expr": "label_replace(\n  node_time_seconds - node_boot_time_seconds,\n  \"short_instance\",\n  \"$1\",\n  \"instance\",\n  \"^([^.]+)\\\\..*\"\n)",
+            "expr": "label_replace(\n  node_time_seconds{job=\"nodeexporter\"} - node_boot_time_seconds{job=\"nodeexporter\"},\n  \"short_instance\",\n  \"$1\",\n  \"instance\",\n  \"^([^.]+)\\\\..*\"\n)",
             "instant": true,
             "intervalMs": 1000,
             "legendFormat": "{{short_instance}}",
