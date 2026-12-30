@@ -37,8 +37,17 @@ resources:
       require: Btrfs::Subvolume[/srv/nextcloud/html]
     "/srv/mariadb":
       ensure: absent
+    "/srv/screentime":
+      ensure: present
 
   file:
+    # the database, the self-signed certificate and the Web Push key; 65532 is the image's user
+    "/srv/screentime/data":
+      ensure: directory
+      owner: 65532
+      group: 65532
+      mode: "0700"
+      require: Btrfs::Subvolume[/srv/screentime]
     # Authelia runs as 9091:9091 (see docker::run_instance below). Recursing
     # with 0600 makes every file 0600 and every directory 0700, including the
     # files Authelia creates itself (db.sqlite3, users.yml).
@@ -256,6 +265,42 @@ docker::run_instance::instance:
     require:
       - File[/srv/authelia]
       - File[/srv/authelia/config/configuration.yml]
+
+  # The parents' web page and the API of the clients. Admin commands (set-password, add-computer):
+  # docker exec -it screentime screentime-server <command>
+  screentime:
+    service_provider: systemd
+    image: ghcr.io/gentoomaniac/screentime-server:0.1.1
+    env:
+      - SCREENTIME_TIME_ZONE=Europe/Stockholm
+      # Failed logins are limited per client address, which Traefik passes in X-Forwarded-For. Its
+      # own address is Docker's and changes, so the whole container range is trusted.
+      - SCREENTIME_TRUSTED_PROXIES=%{lookup('homelab::container_ranges')}
+    net:
+      - web
+    expose:
+      - 8443/tcp
+    extra_parameters:
+      - --restart=unless-stopped
+      - --read-only
+      - --cap-drop=ALL
+      - --security-opt=no-new-privileges
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.screentime.rule=Host(`screentime.srv.gentoomaniac.net`)
+      - traefik.http.routers.screentime.entrypoints=ssl
+      - traefik.http.routers.screentime.tls=true
+      - traefik.http.middlewares.screentime-allowlist.ipallowlist.sourcerange=%{lookup('homelab::trusted_ranges')}
+      - traefik.http.routers.screentime.middlewares=screentime-allowlist
+      # the server only speaks HTTPS, with its own self-signed certificate
+      - traefik.http.services.screentime.loadbalancer.server.scheme=https
+      - traefik.http.services.screentime.loadbalancer.server.port=8443
+    volumes:
+      - /srv/screentime/data:/data
+    require:
+      - Class[docker]
+      - Docker_network[web]
+      - File[/srv/screentime/data]
 
 kickstart_nginx::labels:
   - traefik.enable=true

@@ -19,7 +19,7 @@ in step with the role files.
 | dmz † | sto-dmz-a1 | pixel-tracker (Traefik also has a `public` entrypoint here) |
 | grafana †‡ | sto-grafana-b1 | Grafana with its image renderer; Prometheus, Pushgateway, Tempo, OpenTelemetry Collector; exporters for TrueNAS, Proxmox, Graphite and Shelly; PostgreSQL with the `electricity` database, which spot-price-fetcher *(host, package and timer)* fills |
 | homeassistant | sto-homeassistant-a1 | Home Assistant |
-| infra † | sto-infra-b1 | Authelia; the homelab pacman repo, built daily (`arch_pkg_host`); kickstart nginx; certbot; `clouddns-updater` timer *(host)*; fail2ban *(host)* |
+| infra † | sto-infra-b1 | Authelia; screentime (server); the homelab pacman repo, built daily (`arch_pkg_host`); kickstart nginx; certbot; `clouddns-updater` timer *(host)*; fail2ban *(host)* |
 | nzbget † | sto-nzbget-b1 | NZBGet |
 | palworld ‡ | sto-palworld-a1 | two Palworld servers (`palworld`, `palworld_friendzone`) |
 | plex † | sto-plex-a1 | Plex, Tautulli, Radarr and Sonarr (each with a `-kids` instance), Lidarr, Readarr, youtube-dl |
