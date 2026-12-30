@@ -7,6 +7,7 @@ classes:
   - arch_pkg_host
   - kickstart_nginx
   - certbot
+  - backup
 
 # GitHub repos with a PKGBUILD, built daily into the homelab pacman repo
 arch_pkg_host::build_repos:
@@ -161,6 +162,17 @@ resources:
       ensure: running
       enable: true
       require: Package[fail2ban]
+
+# nightly encrypted full backups
+# write-once bucket; service-backup@gentoomaniac-net.iam.gserviceaccount.com, key in Vault
+# (Vault `puppet/common/backup_gcs_key`, hiera `vault::backup_gcs_key.value`)
+backup::gcs_bucket: gentoomaniac-service-backups
+backup::jobs:
+  # SQLite: the btrfs snapshot is crash-consistent, which SQLite recovers from like a power cut
+  screentime:
+    subvolume: /srv/screentime
+    include: [data]
+    required: [data/screentime.db, data/vapid.json]
 
 docker::volumes::volumes:
   "clouddns-config":
