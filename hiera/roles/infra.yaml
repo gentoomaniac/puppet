@@ -12,6 +12,7 @@ classes:
 # GitHub repos with a PKGBUILD, built daily into the homelab pacman repo
 arch_pkg_host::build_repos:
   - https://github.com/gentoomaniac/run-puppet
+  - https://github.com/gentoomaniac/screentime
   - https://github.com/gentoomaniac/powerline-go
   - https://github.com/gentoomaniac/spot-price-fetcher
 
