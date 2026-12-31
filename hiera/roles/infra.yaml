@@ -282,7 +282,7 @@ docker::run_instance::instance:
   # docker exec -it screentime screentime-server <command>
   screentime:
     service_provider: systemd
-    image: ghcr.io/gentoomaniac/screentime-server:0.2.1
+    image: ghcr.io/gentoomaniac/screentime-server:0.3.0
     env:
       - SCREENTIME_TIME_ZONE=Europe/Stockholm
       # Failed logins are limited per client address, which Traefik passes in X-Forwarded-For. Its
